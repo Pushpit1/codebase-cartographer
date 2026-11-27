@@ -21,21 +21,21 @@ Deliver Codebase Cartographer as a source-grounded, local-first repository-intel
 - Frontend design exploration: `/design-lab` rendered successfully in development and production. Browser interactions verified concept selection, navigation, graph views, Feature Lab's explicitly illustrative result, and command-palette keyboard navigation/open/close. At a 251 CSS-pixel viewport, the document had no horizontal overflow. Production `/api/health` returned the expected 503 without backend configuration.
 - Docker Compose configuration parses successfully.
 - Docker image build was attempted but could not connect to the Docker Desktop Linux engine; containers were not built or run.
+- Frontend-only Vercel production deployment is ready at `https://codebase-cartographer-phi.vercel.app`; `/` and `/design-lab` return 200. No backend environment variables are configured, and `/api/health` intentionally returns 503.
 - The `.env` file was not read or modified.
 
 ## Product boundaries
 
-The application currently supports local allowlisted folders and bounded ZIP uploads. Static graph edges represent resolved imports, not runtime calls or service flows. Feature Lab stores and approves evidence-backed plans and displays statically linked tests separately from filename-only candidates; it does not modify code or run tests. Python security findings are bounded AST/pattern matches, not proof of exploitability. The design lab is not connected to a real scan. There is no Git provider integration, user/tenant authentication, isolated execution, full security scanner, or production deployment.
+The application currently supports local allowlisted folders and bounded ZIP uploads. Static graph edges represent resolved imports, not runtime calls or service flows. Feature Lab stores and approves evidence-backed plans and displays statically linked tests separately from filename-only candidates; it does not modify code or run tests. Python security findings are bounded AST/pattern matches, not proof of exploitability. The design lab is not connected to a real scan. There is no Git provider integration, user/tenant authentication, isolated execution, full security scanner, or full-stack production deployment.
 
 ## Release status
 
-The private GitHub repository is `https://github.com/Pushpit1/codebase-cartographer`, and local `main` preserves the existing history. The pushed `main` currently points to `11910f5e65e12c3c7bd76864196305e06e01812a`; GitHub Actions CI for that commit succeeded (run `46034073441`). The current design-lab and API-proxy work is local and has not yet been pushed. The Vercel account has no linked Cartographer project; existing similarly named frontend/API projects belong to unrelated applications and must not be reused. No Cartographer deployment exists.
+The private GitHub repository is `https://github.com/Pushpit1/codebase-cartographer`, and local `main` preserves the existing history. Commit `e425c55bf6f27d4e044f7767b057308fd7ec439e` is pushed; GitHub Actions CI succeeded (run `46036829612`). A separate `codebase-cartographer` Vercel project is deployed to `https://codebase-cartographer-phi.vercel.app` from the `frontend/` directory. This is a frontend-only deployment: no backend environment variables or persistent API are configured, so `/api/health` returns 503. Existing unrelated Vercel projects were not changed.
 
 ## Next actions
 
-1. Finish preview verification, update the engineering status documents, and push only the verified changes to the existing private GitHub repository.
-2. The user must select a design concept before the main UI is redesigned; continue only independent work until then.
-3. Configure and verify a new Cartographer Vercel project only with an honest backend availability state; a frontend-only deployment is not a full-stack release.
-4. Verify Compose builds and runtime health when Docker Engine is available.
-5. Implement safe isolated Feature Lab changes only with a verified sandbox/runtime boundary; do not fall back to host execution.
-6. Continue the incomplete areas listed in `FEATURE_STATUS.md`, prioritizing authentication/isolation and production persistence before a full public release.
+1. The user must select a design concept before the main UI is redesigned; continue only independent work until then.
+2. Deploy and configure a persistent backend/database before treating the Vercel frontend as a full-stack release.
+3. Verify Compose builds and runtime health when Docker Engine is available.
+4. Implement safe isolated Feature Lab changes only with a verified sandbox/runtime boundary; do not fall back to host execution.
+5. Continue the incomplete areas listed in `FEATURE_STATUS.md`, prioritizing authentication/isolation and production persistence before a full public release.

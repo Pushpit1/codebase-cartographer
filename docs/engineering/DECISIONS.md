@@ -22,7 +22,7 @@ The user must select one of the `/design-lab` concepts before the main workspace
 
 ## Use only verified release targets
 
-The private GitHub repository `Pushpit1/codebase-cartographer` is the authorized remote, and existing history is preserved. The Vercel account contains unrelated `frontend` and `api-gateway` projects; do not modify or reuse them. A new Cartographer Vercel project may be created only as an explicitly frontend-only deployment until a persistent backend is configured; it must not be described as a full-stack release.
+The private GitHub repository `Pushpit1/codebase-cartographer` is the authorized remote, and existing history is preserved. The Vercel account contains unrelated `frontend` and `api-gateway` projects; do not modify or reuse them. The separate Cartographer project is deployed frontend-only at `https://codebase-cartographer-phi.vercel.app`; until a persistent backend is configured, its API remains unavailable and the deployment must not be described as a full-stack release.
 
 ## Keep production data and secrets server-side
 

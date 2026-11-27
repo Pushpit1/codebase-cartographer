@@ -125,6 +125,6 @@ The test matrix and deployment limitations are maintained in [`docs/engineering/
 - Static security patterns are deliberately narrow and are not a vulnerability scanner or security audit.
 - Feature Lab creates and approves an analysis plan; it does not edit source, create an isolated worktree, execute tests, or open a pull request.
 - Ollama is optional. Without a configured and reachable model, Q&A is retrieval-only.
-- There is no user/tenant authentication, Git-provider ingestion, production deployment target, Redis job queue, or automatic code execution.
-- The `/design-lab` page is a design preview, not a scan or analysis workflow. Existing Vercel projects in the account are unrelated; no Cartographer project or backend deployment is configured.
+- There is no user/tenant authentication, Git-provider ingestion, persistent production backend, Redis job queue, or automatic code execution.
+- The `/design-lab` page is a design preview, not a scan or analysis workflow. The frontend is deployed at [codebase-cartographer-phi.vercel.app](https://codebase-cartographer-phi.vercel.app); its backend is not configured, so `/api/*` requests return HTTP 503. Existing unrelated Vercel projects were not changed.
 - ZIP uploads through a serverless Next.js/Vercel proxy are subject to platform request-size and execution limits; use a direct, authenticated upload-capable backend for larger archives.

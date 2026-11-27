@@ -19,6 +19,6 @@ Latest local verification for the reconstructed application:
 | Browser smoke | Passed | Workspace rendered; API health returned 200; a safe temporary repository scanned through the UI. Feature Lab displayed a statically linked test with depth/import-line evidence, and Security displayed an AST finding with source origin/path/line. |
 | Architecture graph UI | Passed | Scanned the backend workspace; graph showed 13 files/12 imports, degree insights and one filename candidate. Zoom, node selection, and one-hop focus worked; no horizontal overflow at 879 CSS pixels. |
 | GitHub Actions | Passed for pushed baseline | Run [46034073441](https://github.com/Pushpit1/codebase-cartographer/actions/runs/46034073441), commit `11910f5`. New local changes need a separate run after push. |
-| Production deployment smoke test | Not attempted | No verified target project/backend URL or production credentials. |
+| Production deployment smoke test | Passed, frontend-only | New Cartographer Vercel deployment is ready; `/` and `/design-lab` return 200. `/api/health` returns the expected 503 because no persistent backend URL/token are configured. |
 
 The backend tests cover scanner facts and impact, secret redaction, Python AST security patterns, ZIP validation, and an API scan/graph/source/impact flow. They do not prove the unimplemented features listed in `FEATURE_STATUS.md`.

@@ -14,6 +14,7 @@ Status reflects verified implementation, not planned filenames.
 - Optional Ollama interpretation with source redaction and citation checks.
 - Next.js workspace, responsive layouts, API proxy, Compose, and CI checks.
 - Isolated `/design-lab` concept previews; the main workspace remains unchanged pending user selection.
+- Frontend-only Vercel deployment; API functionality awaits persistent backend hosting.
 
 ## Next engineering priorities
 

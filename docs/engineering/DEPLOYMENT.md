@@ -18,15 +18,15 @@ The Next.js server-side `/api/*` proxy adds the API token without putting it in 
 
 ## Vercel
 
-There is no Codebase Cartographer Vercel project or production backend URL in this workspace. The authenticated Vercel account contains unrelated projects, including `frontend` and `api-gateway`; do not link, reconfigure, or deploy this repository to them. The frontend production build passes locally and is compatible with a new Vercel project rooted at `frontend/`.
+The Codebase Cartographer frontend is deployed to a separate Vercel project, rooted at the `frontend/` directory. Its production alias is [`https://codebase-cartographer-phi.vercel.app`](https://codebase-cartographer-phi.vercel.app). The project uses the Next.js preset and the deployment is ready. Existing `frontend` and `api-gateway` Vercel projects are unrelated and were not modified.
 
-API requests require `API_BASE_URL` pointing to an independently hosted persistent backend and `API_TOKEN` configured as a server-only Vercel environment variable. In production, the frontend proxy rejects missing, malformed, localhost, and non-HTTPS API URLs with HTTP 503 rather than silently targeting localhost. This behavior was verified against a local production build. Until a persistent FastAPI backend and database are configured, a frontend-only deployment is not a full-stack release and the existing workspace API will be unavailable.
+The deployment was uploaded from a clean local tree at commit `e425c55bf6f27d4e044f7767b057308fd7ec439e` after its GitHub CI passed. It is a CLI deployment, not connected to automatic GitHub deployments. No backend environment variables are configured. API requests require `API_BASE_URL` pointing to an independently hosted persistent backend and `API_TOKEN` configured as a server-only Vercel environment variable. In production, the frontend proxy rejects missing, malformed, localhost, and non-HTTPS API URLs with HTTP 503 rather than silently targeting localhost. The live `/` and `/design-lab` routes return 200; `/api/health` returns the explicit 503 backend-unavailable response. This frontend-only deployment is not a full-stack release.
 
 The backend must use persistent storage and a host that can run FastAPI; Vercel is not the SQLite/worker host.
 
 Serverless request size and duration limits may prevent large ZIP uploads or long-running scans through the frontend proxy. Use a persistent authenticated API or object-storage upload flow for production-scale ingestion.
 
-No preview or production deployment has been performed. There is no Cartographer project linkage, public backend, or safe full-stack production configuration to verify. The private GitHub repository is `https://github.com/Pushpit1/codebase-cartographer`; pushed `main` at `11910f5` passed CI (run `46034073441`). Current local changes remain unpushed.
+There is no public backend or safe full-stack production configuration to verify. The private GitHub repository is `https://github.com/Pushpit1/codebase-cartographer`; current pushed commit `e425c55` passed CI (run `46036829612`).
 
 ## Health and verification
 

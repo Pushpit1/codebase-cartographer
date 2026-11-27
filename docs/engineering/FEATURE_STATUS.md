@@ -31,8 +31,8 @@ Status reflects code currently present and verified, not the original product vi
 | Metrics and execution state | **Partial** | Displayed scan/file/import/finding counts derive from scanner/API data. No autonomous execution timeline, test metrics, coverage, or performance metrics. |
 | CI | **Implemented for pushed baseline** | GitHub Actions run [46034073441](https://github.com/Pushpit1/codebase-cartographer/actions/runs/46034073441) succeeded for commit `11910f5`; later local changes require their own push/CI run. |
 | Docker deployment | **Blocked** | Compose configuration validates; image/runtime build could not be verified because the local Docker Engine was unavailable. |
-| GitHub release | **Partial** | Existing history is pushed to the private `Pushpit1/codebase-cartographer` repository; current uncommitted changes have not yet been pushed. |
-| Vercel/backend production release | **Blocked** | No Cartographer Vercel project or persistent backend/database target is configured. Existing account projects are unrelated and must not be modified. |
+| GitHub release | **Partial** | Existing history and design-preview/API-guard milestone are pushed to the private `Pushpit1/codebase-cartographer` repository at `e425c55`; CI run [46036829612](https://github.com/Pushpit1/codebase-cartographer/actions/runs/46036829612) passed. |
+| Vercel/backend production release | **Partial (frontend only)** | `https://codebase-cartographer-phi.vercel.app` is ready. No backend URL/token or persistent database is configured; `/api/health` returns 503. Existing unrelated account projects were not changed. |
 
 ### Evidence-calibration rules
 
