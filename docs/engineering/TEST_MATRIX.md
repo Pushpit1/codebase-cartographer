@@ -12,7 +12,7 @@ Latest local verification for the reconstructed application:
 | Frontend production build | Passed | `npm run build` using Next.js 16.4.6 and Turbopack. |
 | Compose configuration | Passed | `docker compose config -q` |
 | Docker image build | Blocked | Docker CLI could not connect to `dockerDesktopLinuxEngine`; images and runtime were not verified. |
-| Browser smoke | Passed | Workspace rendered; same-origin `/api/health` returned 200; local repository onboarding, scan, and source-cited Feature Lab analysis completed. |
+| Browser smoke | Passed | Workspace rendered; API health returned 200; a safe temporary repository scanned through the UI. Feature Lab displayed a statically linked test with depth/import-line evidence, and Security displayed an AST finding with source origin/path/line. |
 | Architecture graph UI | Passed | Scanned the backend workspace; graph showed 13 files/12 imports, degree insights and one filename candidate. Zoom, node selection, and one-hop focus worked; no horizontal overflow at 879 CSS pixels. |
 | Phone/tablet visual check | Not run | No narrow phone viewport was verified. |
 | GitHub Actions | Not run | Workflow is committed to the source tree only; no remote CI result is available. |

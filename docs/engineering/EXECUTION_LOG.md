@@ -15,6 +15,7 @@
 - Distinguished impact-linked test files (resolved static imports with evidence location/depth) from filename-only test candidates in the API and Feature Lab.
 - Added Python AST security-pattern findings for `eval`/`exec`, pickle loading, unsafe YAML loading, `os.system`, and subprocess `shell=True`. Findings identify their static origin and source line; the UI continues to label the checks as limited pattern review, not a full audit.
 - Verified the latest backend changes: Ruff format/check clean; **17 tests passed, 1 skipped**. Frontend lint, typecheck, and production build passed.
+- Browser smoke-tested the updated Feature Lab and Security views against a temporary, source-only fixture: the linked test showed import evidence and the `eval` pattern showed AST origin and source location. No repository code was executed.
 
 ## Remaining work
 

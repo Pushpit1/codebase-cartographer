@@ -15,7 +15,7 @@ Deliver Codebase Cartographer as a source-grounded, local-first repository-intel
 ## Verified
 
 - Backend: Ruff format/check clean; **17 tests passed, 1 skipped**. Includes AST-based Python security-pattern coverage and import-evidence-backed test impact.
-- Frontend: ESLint, TypeScript check, and Next.js production build passed. Browser verified architecture metrics, graph zoom/selection/focus, and no horizontal overflow at 879 CSS pixels; test-impact evidence is now rendered in Feature Lab.
+- Frontend: ESLint, TypeScript check, and Next.js production build passed. Browser verified architecture metrics, graph zoom/selection/focus, and no horizontal overflow at 879 CSS pixels. A safe temporary fixture confirmed Feature Lab shows linked-test depth/import-line evidence and Security shows AST finding origin/path/line; the source was not executed.
 - Docker Compose configuration parses successfully.
 - Docker image build was attempted but could not connect to the Docker Desktop Linux engine; containers were not built or run.
 - The `.env` file was not read or modified.
