@@ -54,6 +54,38 @@ def test_local_scan_flow_returns_real_graph_and_impact(tmp_path, monkeypatch):
         assert approved["investigation"]["status"] == "plan_approved"
 
 
+def test_impact_and_feature_lab_api_return_linked_test_evidence(tmp_path, monkeypatch):
+    source = tmp_path / "repo"
+    tests = source / "tests"
+    tests.mkdir(parents=True)
+    (source / "core.py").write_text("def calculate():\n    return 2\n", encoding="utf-8")
+    (tests / "test_core.py").write_text(
+        "from core import calculate\n\ndef test_calculate():\n    assert calculate() == 2\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(database, "DATABASE_PATH", tmp_path / "state.sqlite3")
+    monkeypatch.setattr(main, "allowed_repository_roots", lambda: (tmp_path,))
+
+    with TestClient(main.app) as client:
+        created = client.post("/api/repositories/local", json={"path": str(source)})
+        repository_id = created.json()["repository"]["id"]
+        scanned = client.post(f"/api/repositories/{repository_id}/scan")
+        client.get(f"/api/jobs/{scanned.json()['job']['id']}")
+
+        impact = client.post(
+            f"/api/repositories/{repository_id}/impact",
+            json={"target": "core.py"},
+        ).json()
+        plan = client.post(
+            f"/api/repositories/{repository_id}/feature-lab",
+            json={"request": "Change the calculation behavior", "target": "core.py"},
+        ).json()["investigation"]
+
+    expected = [{"path": "tests/test_core.py", "depth": 1, "via_line": 1}]
+    assert impact["test_evidence"] == expected
+    assert plan["result"]["impact"]["test_evidence"] == expected
+
+
 def test_local_path_outside_allowlist_is_rejected(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DATABASE_PATH", tmp_path / "state.sqlite3")
     monkeypatch.setattr(main, "allowed_repository_roots", lambda: (tmp_path / "allowed",))

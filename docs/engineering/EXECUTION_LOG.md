@@ -14,8 +14,9 @@
 - Re-ran backend checks: **15 passed, 1 skipped**, Ruff clean. Frontend lint, typecheck, and production build passed. Browser verified a real backend graph, zoom, node selection, one-hop focus, and no horizontal overflow at 879 CSS pixels.
 - Distinguished impact-linked test files (resolved static imports with evidence location/depth) from filename-only test candidates in the API and Feature Lab.
 - Added Python AST security-pattern findings for `eval`/`exec`, pickle loading, unsafe YAML loading, `os.system`, and subprocess `shell=True`. Findings identify their static origin and source line; the UI continues to label the checks as limited pattern review, not a full audit.
-- Verified the latest backend changes: Ruff format/check clean; **17 tests passed, 1 skipped**. Frontend lint, typecheck, and production build passed.
+- Verified the latest backend changes: Ruff format/check clean; **18 tests passed, 1 skipped**. Frontend lint, typecheck, and production build passed.
 - Browser smoke-tested the updated Feature Lab and Security views against a temporary, source-only fixture: the linked test showed import evidence and the `eval` pattern showed AST origin and source location. No repository code was executed.
+- Added API regression coverage confirming both the impact endpoint and saved Feature Lab plan return the linked test file with its import line and depth.
 
 ## Remaining work
 
