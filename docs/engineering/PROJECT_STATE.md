@@ -6,7 +6,7 @@ Deliver Codebase Cartographer as a source-grounded, local-first repository-intel
 
 ## Current implementation
 
-- `backend/` contains a FastAPI API, bounded local/ZIP ingestion, Python and JavaScript/TypeScript-oriented static scanning, SQLite persistence, source search, scanner-derived import graph insights (degrees, filename entry candidates, isolated files, cycles), impact plans, limited security patterns, traceback lookup, and optional Ollama interpretation.
+- `backend/` contains a FastAPI API, bounded local/ZIP ingestion, Python and JavaScript/TypeScript-oriented static scanning, SQLite persistence, source search, scanner-derived import graph insights (degrees, filename entry candidates, isolated files, cycles), import-evidence-backed test impact, limited security patterns, traceback lookup, and optional Ollama interpretation.
 - `frontend/` contains a Next.js 16 / React 19 TypeScript workspace and same-origin API proxy.
 - `docker-compose.yml` runs the backend and frontend with a persistent data volume and read-only repository mount.
 - `.github/workflows/ci.yml` defines backend and frontend checks.
@@ -14,19 +14,19 @@ Deliver Codebase Cartographer as a source-grounded, local-first repository-intel
 
 ## Verified
 
-- Backend: Ruff format/check clean; **15 tests passed, 1 skipped**.
-- Frontend: ESLint, TypeScript check, and Next.js production build passed. Browser verified architecture metrics, graph zoom/selection/focus, and no horizontal overflow at 879 CSS pixels.
+- Backend: Ruff format/check clean; **17 tests passed, 1 skipped**. Includes AST-based Python security-pattern coverage and import-evidence-backed test impact.
+- Frontend: ESLint, TypeScript check, and Next.js production build passed. Browser verified architecture metrics, graph zoom/selection/focus, and no horizontal overflow at 879 CSS pixels; test-impact evidence is now rendered in Feature Lab.
 - Docker Compose configuration parses successfully.
 - Docker image build was attempted but could not connect to the Docker Desktop Linux engine; containers were not built or run.
 - The `.env` file was not read or modified.
 
 ## Product boundaries
 
-The application currently supports local allowlisted folders and bounded ZIP uploads. Static graph edges represent resolved imports, not runtime calls or service flows. Feature Lab stores and approves evidence-backed plans; it does not modify code or run tests. There is no Git provider integration, user/tenant authentication, isolated execution, full security scanner, or production deployment.
+The application currently supports local allowlisted folders and bounded ZIP uploads. Static graph edges represent resolved imports, not runtime calls or service flows. Feature Lab stores and approves evidence-backed plans and displays statically linked tests separately from filename-only candidates; it does not modify code or run tests. Python security findings are bounded AST/pattern matches, not proof of exploitability. There is no Git provider integration, user/tenant authentication, isolated execution, full security scanner, or production deployment.
 
 ## Release status
 
-The folder is now a local Git repository on `main` with an initial implementation commit and a clean working tree at the last verification. No remote is configured, and no verified user-owned GitHub repository or matching Vercel project was identified in the earlier assessment. No push or deployment has been performed. Do not select a similarly named third-party repository or deploy to an unrelated project.
+The folder is a local Git repository on `main`; the original implementation and status commits remain preserved, with subsequent work recorded separately rather than amending history. No remote is configured, and no verified user-owned GitHub repository or matching Vercel project was identified in the earlier assessment. No push or deployment has been performed. Do not select a similarly named third-party repository or deploy to an unrelated project.
 
 ## Next actions
 

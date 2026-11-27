@@ -113,6 +113,8 @@ type Investigation = {
       risk_basis: string;
       direct: { path: string; depth: number; via_line: number }[];
       transitive: { path: string; depth: number; via_line: number }[];
+      test_evidence?: { path: string; depth: number; via_line: number }[];
+      test_candidates?: string[];
     } | null;
     plan: string[];
     risks: string[];
@@ -855,6 +857,26 @@ export default function Home() {
                       <span>{investigation.result.impact.risk_basis}</span>
                       <span>{investigation.result.impact.direct.length} direct · {investigation.result.impact.transitive.length} transitive dependents</span>
                     </div>}
+                    {investigation.result.impact && <section className="panel test-mapping">
+                      <PanelTitle title="Test files connected by imports" eyebrow="STATIC TEST EVIDENCE" />
+                      {investigation.result.impact.test_evidence?.length ? <div className="architecture-paths">
+                        {investigation.result.impact.test_evidence.map((test) =>
+                          <button key={test.path} onClick={() => {
+                            setSection("files"); void selectFile(selectedId, test.path);
+                          }}>
+                            <Check size={13} /><span>{test.path}</span><small>depth {test.depth} · import line {test.via_line}</small>
+                          </button>)}
+                      </div> : <p className="muted-copy">No test file is connected by a resolved import. Dynamic imports are not represented.</p>}
+                      {investigation.result.impact.test_candidates?.length ? <>
+                        <div className="eyebrow test-candidate-label">FILENAME CANDIDATES · NOT LINK PROOF</div>
+                        <div className="architecture-paths">
+                          {investigation.result.impact.test_candidates.map((path) =>
+                            <button key={path} onClick={() => {
+                              setSection("files"); void selectFile(selectedId, path);
+                            }}><Search size={13} /><span>{path}</span></button>)}
+                        </div>
+                      </> : null}
+                    </section>}
                     <section className="panel"><PanelTitle title="Likely affected files" eyebrow="RETRIEVAL EVIDENCE" />
                       <EvidenceList items={investigation.result.affected_files} onOpen={(path) => {
                         setSection("files"); void selectFile(selectedRepo.id, path);

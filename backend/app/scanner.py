@@ -114,7 +114,6 @@ SQL_INTERPOLATION = re.compile(
     r"(?i)\b(?:execute|executemany|query)\s*\(\s*(?:f[\"']|[\"'][^\"']*%s)"
 )
 UNSAFE_HTML = re.compile(r"dangerouslySetInnerHTML")
-SHELL_TRUE = re.compile(r"(?i)\bshell\s*=\s*True\b")
 STOP_WORDS = {
     "where",
     "what",
@@ -413,6 +412,115 @@ def architecture_insights(
     }
 
 
+def _python_security_findings(path: str, source: str) -> list[dict[str, Any]]:
+    try:
+        tree = ast.parse(source)
+    except (SyntaxError, ValueError):
+        return []
+
+    module_aliases = {"os": {"os"}, "pickle": {"pickle"}, "yaml": {"yaml"}}
+    direct_calls: dict[str, set[str]] = {
+        "os.system": set(),
+        "pickle.load": set(),
+        "pickle.loads": set(),
+        "yaml.load": set(),
+    }
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".", 1)[0]
+                if root in module_aliases:
+                    module_aliases[root].add(alias.asname or root)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            root = node.module.split(".", 1)[0]
+            for name in direct_calls:
+                if name.startswith(f"{root}."):
+                    imported_name = name.split(".", 1)[1]
+                    if node.module == root and any(
+                        alias.name == imported_name for alias in node.names
+                    ):
+                        matching = next(
+                            alias for alias in node.names if alias.name == imported_name
+                        )
+                        direct_calls[name].add(matching.asname or matching.name)
+
+    source_lines = source.splitlines()
+    findings = []
+    seen: set[tuple[str, int]] = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call) or not hasattr(node, "lineno"):
+            continue
+        function = node.func
+        module = None
+        name = None
+        if isinstance(function, ast.Attribute) and isinstance(function.value, ast.Name):
+            name = function.attr
+            module = next(
+                (
+                    candidate
+                    for candidate, aliases in module_aliases.items()
+                    if function.value.id in aliases
+                ),
+                None,
+            )
+        elif isinstance(function, ast.Name):
+            name = function.id
+            direct_api = next(
+                (api for api, aliases in direct_calls.items() if name in aliases), None
+            )
+            if direct_api:
+                module, name = direct_api.split(".", 1)
+
+        rule = None
+        severity = "medium"
+        recommendation = ""
+        if isinstance(function, ast.Name) and function.id in {"eval", "exec"}:
+            rule = "dynamic-code-evaluation"
+            recommendation = "Avoid evaluating dynamic source; validate data without executing it."
+        elif module == "pickle" and name in {"load", "loads"}:
+            rule = "unsafe-deserialization-pattern"
+            recommendation = "Do not deserialize pickle data from untrusted sources."
+        elif module == "yaml" and name == "load":
+            loader = next((item.value for item in node.keywords if item.arg == "Loader"), None)
+            safe_loader = (
+                isinstance(loader, ast.Name) and loader.id in {"SafeLoader", "CSafeLoader"}
+            ) or (
+                isinstance(loader, ast.Attribute) and loader.attr in {"SafeLoader", "CSafeLoader"}
+            )
+            if not safe_loader:
+                rule = "unsafe-yaml-load"
+                recommendation = "Use yaml.safe_load or an explicitly safe YAML loader."
+        elif module == "os" and name == "system":
+            rule = "os-system-command"
+            recommendation = "Use a validated argument list instead of a shell command string."
+
+        shell_true = any(
+            item.arg == "shell"
+            and isinstance(item.value, ast.Constant)
+            and item.value.value is True
+            for item in node.keywords
+        )
+        if shell_true:
+            rule = "shell-enabled-subprocess"
+            recommendation = "Avoid shell execution; pass an argument list and validate inputs."
+
+        if rule and (rule, node.lineno) not in seen:
+            seen.add((rule, node.lineno))
+            line = source_lines[node.lineno - 1] if node.lineno <= len(source_lines) else ""
+            findings.append(
+                _finding(
+                    rule,
+                    severity,
+                    path,
+                    node.lineno,
+                    line,
+                    recommendation,
+                    origin="static_ast_pattern",
+                )
+            )
+    return findings
+
+
 def scan_repository(
     root: Path,
     progress: Callable[[int, str], None] | None = None,
@@ -451,6 +559,7 @@ def scan_repository(
     files = []
     all_symbols = []
     unresolved_imports = []
+    findings = []
     for index, path in enumerate(file_paths):
         relative = path.relative_to(root).as_posix()
         try:
@@ -460,6 +569,7 @@ def scan_repository(
         language = _classify(path)
         if language == "Python":
             symbols, imports = _python_structure(content)
+            findings.extend(_python_security_findings(relative, content))
         elif language in {"JavaScript", "TypeScript"}:
             symbols, imports = _javascript_structure(content)
         else:
@@ -500,7 +610,6 @@ def scan_repository(
                 }
             )
 
-    findings = []
     for item in files:
         try:
             lines = _read_indexed_file(root, item["path"]).splitlines()
@@ -542,19 +651,9 @@ def scan_repository(
                         "Sanitize untrusted HTML or avoid rendering raw markup.",
                     )
                 )
-            if SHELL_TRUE.search(line):
-                findings.append(
-                    _finding(
-                        "shell-enabled-subprocess",
-                        "medium",
-                        item["path"],
-                        line_no,
-                        line,
-                        "Avoid shell execution; pass an argument list and validate inputs.",
-                    )
-                )
 
     dependency_names, frameworks = _dependency_files(root)
+    findings.sort(key=lambda item: (item["path"], item["line"], item["rule_id"]))
     languages = Counter(
         item["language"] for item in files if item["language"] in EXTENSIONS.values()
     )
@@ -593,7 +692,13 @@ def scan_repository(
 
 
 def _finding(
-    rule_id: str, severity: str, path: str, line: int, evidence: str, recommendation: str
+    rule_id: str,
+    severity: str,
+    path: str,
+    line: int,
+    evidence: str,
+    recommendation: str,
+    origin: str = "static_pattern",
 ) -> dict[str, Any]:
     return {
         "id": f"{rule_id}:{path}:{line}",
@@ -603,7 +708,7 @@ def _finding(
         "line": line,
         "evidence": _redact(evidence.strip()),
         "recommendation": recommendation,
-        "origin": "static_pattern",
+        "origin": origin,
         "confidence": "review_required",
     }
 
@@ -673,15 +778,18 @@ def impact_analysis(analysis: dict[str, Any], target: str) -> dict[str, Any]:
                 queue.append((edge["source"], depth + 1, edge["line"]))
     direct = [item for item in impacts if item["depth"] == 1]
     transitive = [item for item in impacts if item["depth"] > 1]
-    tests = [
-        item["path"]
-        for item in analysis.get("files", [])
-        if item["kind"] == "test"
-        and (
-            Path(item["path"]).stem.lower().replace("test_", "") in Path(target).stem.lower()
-            or Path(target).stem.lower() in Path(item["path"]).stem.lower()
-        )
-    ]
+    test_paths = {item["path"] for item in analysis.get("files", []) if item["kind"] == "test"}
+    test_evidence = sorted(
+        (item for item in impacts if item["path"] in test_paths),
+        key=lambda item: (item["depth"], item["path"]),
+    )
+    tests = [item["path"] for item in test_evidence]
+    test_candidates = sorted(
+        path
+        for path in test_paths - set(tests)
+        if Path(path).stem.lower().replace("test_", "") in Path(target).stem.lower()
+        or Path(target).stem.lower() in Path(path).stem.lower()
+    )
     count = len(impacts)
     risk = "high" if count >= 12 else ("medium" if count >= 4 else "low")
     return {
@@ -689,12 +797,15 @@ def impact_analysis(analysis: dict[str, Any], target: str) -> dict[str, Any]:
         "direct": direct,
         "transitive": transitive,
         "tests": tests,
+        "test_evidence": test_evidence,
+        "test_candidates": test_candidates,
         "risk": risk,
-        "risk_basis": (f"{count} reverse import dependents found by static analysis"),
+        "risk_basis": (f"{count} reverse import dependents; low <4, medium 4-11, high >=12"),
         "unknowns": [
             "Runtime reflection, dynamic imports, configuration-driven loading, "
             "and external callers are not represented.",
-            "Test matching is filename-based; absence of a match does not prove a lack of tests.",
+            "Only tests connected by a resolved import are listed as evidence; filename matches "
+            "are separate candidates and absence does not prove missing coverage.",
         ],
         "origin": "static_import_graph",
     }

@@ -11,14 +11,14 @@ Status reflects code currently present and verified, not the original product vi
 | Language/framework/dependency detection | **Partial** | Python AST and JS/TS regex extraction; other extensions are classified/indexed, not equivalently parsed. Dependency/framework detection covers a limited set of manifest formats. |
 | Code navigation and Q&A | **Partial** | Keyword/symbol search and source path/line evidence work. Optional Ollama adds interpretation; no embeddings, hybrid retrieval, call-site/definition navigation, or saved investigations UI. |
 | Architecture graph | **Partial** | File-level resolved imports with unique in/out degree, directory grouping, filename-based entry-point candidates, isolated-file counts, and strongly connected import cycles. UI supports filter, zoom, neighbor focus, selection, and source navigation. No package/service/API/database/data-flow modeling, runtime calls, architecture snapshots, or drift analysis. |
-| Change-impact analysis | **Partial** | Direct/transitive reverse-import impact and filename-based test suggestions; dynamic imports and runtime effects are unknown. |
+| Change-impact analysis | **Partial** | Direct/transitive reverse-import impact, tests linked by resolved static imports, and separately labelled filename-only test candidates. Dynamic imports and runtime effects are unknown. |
 | Feature Lab planning | **Partial** | Persists evidence-backed plans and approval records; approval does not execute changes. |
 | Feature Lab code changes | **Missing** | No isolated worktree/container, patch application, actual diff, test execution, rollback, or PR creation. |
 | AI engineering agent | **Missing** | No tool-enabled agent or permission modes; Ollama is interpretation-only and repository text is treated as untrusted. |
 | Debugging | **Partial** | Maps Python traceback file references to indexed files; no runtime trace, reproduction, confirmed root cause, or regression-test execution. |
-| Security intelligence | **Partial** | Narrow static patterns for common secret assignments, SQL interpolation, unsafe HTML, and shell use. No comprehensive OWASP/Semgrep/dependency audit or authorization model. |
+| Security intelligence | **Partial** | Narrow source matches for common secret assignments, SQL interpolation, unsafe HTML, plus Python AST patterns for dynamic evaluation, pickle/YAML deserialization, and shell execution. Findings include source path/line and rule origin; human review is required. No comprehensive OWASP/Semgrep/dependency audit or authorization model. |
 | Refactoring intelligence | **Missing** | No duplicate/dead-code, complexity, or approved refactoring workflow. |
-| Testing intelligence | **Partial** | Test-file discovery/count and filename-based impact hints. No source-to-test mapping, coverage, test execution, test generation, or flaky-test history. |
+| Testing intelligence | **Partial** | Test-file discovery/count, statically import-linked test evidence, and separately labelled filename-based candidates. No coverage, test execution, test generation, or flaky-test history. |
 | Performance intelligence | **Missing** | No profiling, benchmark, bundle analysis, or evidence-backed performance findings. |
 | Git/PR intelligence | **Missing** | No Git history, branch/PR analysis, release notes, or Git provider integration. |
 | Database/API intelligence | **Missing** | No schema, ORM, migration, API endpoint, or frontend-to-backend route analysis. |

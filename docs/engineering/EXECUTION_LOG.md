@@ -12,6 +12,9 @@
 - Audited the product vision into implemented/partial/missing/blocked statuses in `FEATURE_STATUS.md`.
 - Extended scanner-derived architecture evidence with unique dependency degrees, directory groups, filename-based entry-point candidates, isolated-file counts, and strongly connected import cycles. Added graph filters, relationship focus, zoom, accessible node selection, source navigation, and insight panels.
 - Re-ran backend checks: **15 passed, 1 skipped**, Ruff clean. Frontend lint, typecheck, and production build passed. Browser verified a real backend graph, zoom, node selection, one-hop focus, and no horizontal overflow at 879 CSS pixels.
+- Distinguished impact-linked test files (resolved static imports with evidence location/depth) from filename-only test candidates in the API and Feature Lab.
+- Added Python AST security-pattern findings for `eval`/`exec`, pickle loading, unsafe YAML loading, `os.system`, and subprocess `shell=True`. Findings identify their static origin and source line; the UI continues to label the checks as limited pattern review, not a full audit.
+- Verified the latest backend changes: Ruff format/check clean; **17 tests passed, 1 skipped**. Frontend lint, typecheck, and production build passed.
 
 ## Remaining work
 

@@ -63,6 +63,39 @@ def test_security_findings_redact_credentials(tmp_path):
     assert result["findings"][0]["line"] == 1
 
 
+def test_python_security_patterns_are_ast_based_and_labelled(tmp_path):
+    (tmp_path / "unsafe.py").write_text(
+        "import pickle as serializer\n"
+        "import yaml as y\n"
+        "import subprocess\n"
+        "from os import system as run_shell\n"
+        "def inspect(user_data, command):\n"
+        "    value = eval(user_data)\n"
+        "    parsed = serializer.loads(user_data)\n"
+        "    loaded = y.load(user_data)\n"
+        "    run_shell(command)\n"
+        "    subprocess.run(command, shell=True)\n"
+        "    safe = y.load(user_data, Loader=y.SafeLoader)\n"
+        "    # eval(user_data) and pickle.loads(user_data)\n"
+        "    return value, parsed, loaded, safe\n",
+        encoding="utf-8",
+    )
+
+    findings = scan_repository(tmp_path)["findings"]
+
+    assert {finding["rule_id"] for finding in findings} == {
+        "dynamic-code-evaluation",
+        "unsafe-deserialization-pattern",
+        "unsafe-yaml-load",
+        "os-system-command",
+        "shell-enabled-subprocess",
+    }
+    assert all(finding["origin"] == "static_ast_pattern" for finding in findings)
+    assert "eval(user_data)" not in [
+        finding["evidence"] for finding in findings if finding["line"] == 12
+    ]
+
+
 def test_search_and_impact_use_real_evidence(tmp_path):
     (tmp_path / "core.py").write_text(
         "def authenticate_user():\n    return True\n", encoding="utf-8"
@@ -78,6 +111,25 @@ def test_search_and_impact_use_real_evidence(tmp_path):
     assert results[0]["matches"][0]["line"] == 1
     assert [item["path"] for item in impact["direct"]] == ["api.py"]
     assert [item["path"] for item in impact["transitive"]] == ["view.py"]
+
+
+def test_impact_maps_tests_by_import_evidence_not_filename_alone(tmp_path):
+    (tmp_path / "core.py").write_text("def run():\n    return True\n", encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_core.py").write_text(
+        "from core import run\n\ndef test_run():\n    assert run()\n", encoding="utf-8"
+    )
+    (tmp_path / "tests" / "test_core_formatting.py").write_text(
+        "def test_formatting():\n    assert True\n", encoding="utf-8"
+    )
+    analysis = scan_repository(tmp_path)
+
+    impact = impact_analysis(analysis, "core.py")
+
+    assert impact["tests"] == ["tests/test_core.py"]
+    assert impact["test_evidence"] == [{"path": "tests/test_core.py", "depth": 1, "via_line": 1}]
+    assert impact["test_candidates"] == ["tests/test_core_formatting.py"]
+    assert "high >=12" in impact["risk_basis"]
 
 
 def test_scan_skips_symlink_files(tmp_path):

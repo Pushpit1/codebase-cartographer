@@ -282,6 +282,8 @@ kbd { padding: 2px 5px; color: var(--subtle); background: #192123; border: 1px s
 .architecture-paths button > span:not(.rank) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .architecture-paths small { color: #788782; font-size: 9px; }
 .cycle-panel { margin-top: 10px; border-color: #55452d; }
+.test-mapping { margin-bottom: 12px; }
+.test-candidate-label { margin-top: 13px; color: #b69a67; font-size: 8px; }
 .architecture-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; color: #73817e; font-size: 9px; }
 .architecture-foot span:first-child { display: flex; align-items: center; gap: 6px; }
 .architecture-foot svg { color: #7ea497; }
