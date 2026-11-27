@@ -26,7 +26,7 @@ The application currently supports local allowlisted folders and bounded ZIP upl
 
 ## Release status
 
-This folder still has no Git metadata or configured remote. No verified user-owned GitHub repository or matching Vercel project was identified in the earlier assessment. No commit, push, or deployment has been performed. Do not select a similarly named third-party repository or deploy to an unrelated project.
+The folder is now a local Git repository on `main` with an initial implementation commit and a clean working tree at the last verification. No remote is configured, and no verified user-owned GitHub repository or matching Vercel project was identified in the earlier assessment. No push or deployment has been performed. Do not select a similarly named third-party repository or deploy to an unrelated project.
 
 ## Next actions
 

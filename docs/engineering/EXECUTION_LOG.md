@@ -8,7 +8,7 @@
 - Browser smoke passed: the workspace rendered, its same-origin API health check returned 200, and local repository onboarding, scanning, and source-cited Feature Lab analysis completed. Screenshot capture timed out, so responsive visual inspection remains outstanding.
 - Docker Compose configuration validation passed. Image build could not run because Docker CLI could not reach the Docker Desktop Linux engine.
 - Updated project state, architecture, feature status, test matrix, decisions, deployment, and security records to reflect the implementation and verified limitations.
-- No Git commit, push, or deployment was performed: there is no verified remote/project target. The `.env` file was not inspected.
+- Initialized a local Git repository on `main` and created an initial implementation commit. The working tree was clean at verification; no remote is configured, so no push or deployment was performed. The `.env` file was not inspected.
 
 ## Remaining work
 
