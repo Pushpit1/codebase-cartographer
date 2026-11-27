@@ -18,11 +18,15 @@ The Next.js server-side `/api/*` proxy adds the API token without putting it in 
 
 ## Vercel
 
-There is no verified Codebase Cartographer Vercel project or production backend URL in this workspace. The frontend production build passed locally and is compatible with a Vercel build from the `frontend/` root directory, but API requests require `API_BASE_URL` pointing to an independently hosted persistent backend and `API_TOKEN` configured as a server-only Vercel environment variable. The backend must use persistent storage and a host that can run FastAPI; Vercel is not the SQLite/worker host.
+There is no Codebase Cartographer Vercel project or production backend URL in this workspace. The authenticated Vercel account contains unrelated projects, including `frontend` and `api-gateway`; do not link, reconfigure, or deploy this repository to them. The frontend production build passes locally and is compatible with a new Vercel project rooted at `frontend/`.
+
+API requests require `API_BASE_URL` pointing to an independently hosted persistent backend and `API_TOKEN` configured as a server-only Vercel environment variable. In production, the frontend proxy rejects missing, malformed, localhost, and non-HTTPS API URLs with HTTP 503 rather than silently targeting localhost. This behavior was verified against a local production build. Until a persistent FastAPI backend and database are configured, a frontend-only deployment is not a full-stack release and the existing workspace API will be unavailable.
+
+The backend must use persistent storage and a host that can run FastAPI; Vercel is not the SQLite/worker host.
 
 Serverless request size and duration limits may prevent large ZIP uploads or long-running scans through the frontend proxy. Use a persistent authenticated API or object-storage upload flow for production-scale ingestion.
 
-No preview or production deployment has been performed. There is no matching project linkage, public backend, or safe production configuration to verify.
+No preview or production deployment has been performed. There is no Cartographer project linkage, public backend, or safe full-stack production configuration to verify. The private GitHub repository is `https://github.com/Pushpit1/codebase-cartographer`; pushed `main` at `11910f5` passed CI (run `46034073441`). Current local changes remain unpushed.
 
 ## Health and verification
 

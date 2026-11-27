@@ -5,7 +5,37 @@ export const runtime = "nodejs";
 
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
-  const base = process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE ?? "http://127.0.0.1:8001";
+  const configuredBase = process.env.API_BASE_URL?.trim();
+  if (process.env.NODE_ENV === "production") {
+    if (!configuredBase) {
+      return Response.json(
+        { detail: "The backend API is not configured for this deployment." },
+        { status: 503 },
+      );
+    }
+    let configuredUrl: URL;
+    try {
+      configuredUrl = new URL(configuredBase);
+    } catch {
+      return Response.json(
+        { detail: "Production API_BASE_URL must be a valid public HTTPS backend URL." },
+        { status: 503 },
+      );
+    }
+    if (
+      configuredUrl.protocol !== "https:"
+      || ["localhost", "127.0.0.1", "::1", "[::1]"].includes(configuredUrl.hostname)
+      || configuredUrl.hostname.endsWith(".localhost")
+    ) {
+      return Response.json(
+        { detail: "Production API_BASE_URL must be a public HTTPS backend URL." },
+        { status: 503 },
+      );
+    }
+  }
+  const base = configuredBase
+    ?? process.env.NEXT_PUBLIC_API_BASE
+    ?? "http://127.0.0.1:8001";
   const target = new URL(`/api/${path.map(encodeURIComponent).join("/")}`, base);
   target.search = request.nextUrl.search;
 

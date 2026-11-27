@@ -16,9 +16,13 @@ Uploaded code is indexed as data and never executed. ZIP extraction is bounded a
 
 Static import facts, inferred relationships, and model interpretations are distinguished. The graph only presents supported import links, and Feature Lab approval records a plan rather than authorizing nonexistent code execution.
 
-## Do not guess release targets
+## Preserve the main workspace during design selection
 
-No verified user-owned Git remote or matching Vercel project was identified. Do not initialize a remote, push to a similarly named public repository, or deploy to an unrelated project. Release work requires the correct target and production backend configuration.
+The user must select one of the `/design-lab` concepts before the main workspace is redesigned. The preview route remains visually separate and uses clearly labelled synthetic data; those samples must never be shown as production repository results.
+
+## Use only verified release targets
+
+The private GitHub repository `Pushpit1/codebase-cartographer` is the authorized remote, and existing history is preserved. The Vercel account contains unrelated `frontend` and `api-gateway` projects; do not modify or reuse them. A new Cartographer Vercel project may be created only as an explicitly frontend-only deployment until a persistent backend is configured; it must not be described as a full-stack release.
 
 ## Keep production data and secrets server-side
 

@@ -16,6 +16,7 @@ The repository is the source of truth: file relationships come from parsed impor
 - Identify a small set of potential secret, SQL interpolation, unsafe HTML, and shell-execution patterns. Findings are redacted and require review.
 - Map Python traceback file references to indexed source files.
 - Persist repositories, scan results, jobs, and investigations in SQLite.
+- Compare three isolated, synthetic design previews at `/design-lab`; the production workspace is not changed until a concept is selected.
 
 ## Architecture
 
@@ -46,7 +47,7 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173`. In development, local path scanning is restricted to the project root unless `ALLOWED_REPO_ROOTS` is configured. Use a ZIP upload to analyze another repository without granting arbitrary filesystem access.
+Open `http://localhost:5173`. In development, local path scanning is restricted to the project root unless `ALLOWED_REPO_ROOTS` is configured. Use a ZIP upload to analyze another repository without granting arbitrary filesystem access. Open `/design-lab` to compare preview-only interface concepts; all content there is synthetic.
 
 ## Docker Compose
 
@@ -67,6 +68,7 @@ See `.env.example`. The important settings are:
 | `CARTOGRAPHER_DATA_DIR` | Persistent database and upload location. |
 | `ALLOWED_REPO_ROOTS` | OS-path-separated allowlist for local folder scans. |
 | `API_TOKEN` | Optional shared API secret; proxied server-side by Next.js. |
+| `API_BASE_URL` | Backend origin used by the Next.js proxy; required in production and must be public HTTPS. Without a valid production URL, API requests return 503 rather than falling back to localhost. |
 | `CORS_ORIGINS` | Allowed browser origins for direct API access. |
 | `MAX_UPLOAD_BYTES` | ZIP upload cap (default 50 MiB). |
 | `SCAN_MAX_FILES` | Maximum indexed text files per scan (default 10,000). |
@@ -124,4 +126,5 @@ The test matrix and deployment limitations are maintained in [`docs/engineering/
 - Feature Lab creates and approves an analysis plan; it does not edit source, create an isolated worktree, execute tests, or open a pull request.
 - Ollama is optional. Without a configured and reachable model, Q&A is retrieval-only.
 - There is no user/tenant authentication, Git-provider ingestion, production deployment target, Redis job queue, or automatic code execution.
+- The `/design-lab` page is a design preview, not a scan or analysis workflow. Existing Vercel projects in the account are unrelated; no Cartographer project or backend deployment is configured.
 - ZIP uploads through a serverless Next.js/Vercel proxy are subject to platform request-size and execution limits; use a direct, authenticated upload-capable backend for larger archives.

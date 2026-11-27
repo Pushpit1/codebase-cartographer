@@ -14,7 +14,7 @@ Browser
 
 ### Frontend
 
-Next.js 16 and React 19 provide the single-page engineering workspace. The catch-all route under `frontend/app/api/` proxies requests to the configured backend and attaches `API_TOKEN` server-side; the token is not sent as a browser-visible environment variable.
+Next.js 16 and React 19 provide the engineering workspace. The catch-all route under `frontend/app/api/` proxies requests to the configured backend and attaches `API_TOKEN` server-side; the token is not sent as a browser-visible environment variable. In production, `API_BASE_URL` must be a valid public HTTPS URL; missing, malformed, or local URLs return HTTP 503 rather than using a localhost fallback. `/design-lab` is isolated from the production workspace and uses labelled synthetic data to preview three design directions pending user selection.
 
 ### Backend
 

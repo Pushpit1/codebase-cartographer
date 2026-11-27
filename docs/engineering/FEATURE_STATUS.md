@@ -26,11 +26,13 @@ Status reflects code currently present and verified, not the original product vi
 | Rate limiting/abuse controls | **Missing** | No request rate limiting or distributed quotas; upload and scan size bounds are present. |
 | PostgreSQL / production persistence | **Missing** | SQLite only; no PostgreSQL adapter, migration chain, backup/restore validation, or multi-instance coordination. |
 | Premium engineering workspace | **Partial** | Responsive Next.js workspace covers overview, files, architecture, Feature Lab analysis, debugging lookup, and security findings. Other product-vision workspaces and configurable panels are absent. |
+| Design direction preview | **Preview only** | `/design-lab` contains three interactive, clearly synthetic design concepts and does not change the main workspace. Selection is required before main UI redesign. |
+| Production API proxy configuration | **Implemented** | Production requires a configured public HTTPS `API_BASE_URL`; missing, malformed, or local URLs fail closed with HTTP 503 rather than silently targeting localhost. A real backend still must be deployed and configured. |
 | Metrics and execution state | **Partial** | Displayed scan/file/import/finding counts derive from scanner/API data. No autonomous execution timeline, test metrics, coverage, or performance metrics. |
-| CI | **Partial** | GitHub Actions workflow exists but has not run on a remote. |
+| CI | **Implemented for pushed baseline** | GitHub Actions run [46034073441](https://github.com/Pushpit1/codebase-cartographer/actions/runs/46034073441) succeeded for commit `11910f5`; later local changes require their own push/CI run. |
 | Docker deployment | **Blocked** | Compose configuration validates; image/runtime build could not be verified because the local Docker Engine was unavailable. |
-| GitHub release | **Blocked** | Two local commits are preserved, but no remote is configured and no verified user-owned destination was found. |
-| Vercel/backend production release | **Blocked** | No verified Vercel project or persistent backend/database target and production credentials are configured. |
+| GitHub release | **Partial** | Existing history is pushed to the private `Pushpit1/codebase-cartographer` repository; current uncommitted changes have not yet been pushed. |
+| Vercel/backend production release | **Blocked** | No Cartographer Vercel project or persistent backend/database target is configured. Existing account projects are unrelated and must not be modified. |
 
 ### Evidence-calibration rules
 
