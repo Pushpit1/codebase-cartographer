@@ -35,6 +35,24 @@ def test_scan_builds_python_import_graph_and_finds_symbols(tmp_path):
     assert result["summary"]["test_file_count"] == 1
 
 
+def test_architecture_insights_detect_cycles_entry_points_and_isolated_files(tmp_path):
+    (tmp_path / "main.py").write_text("import alpha\n", encoding="utf-8")
+    (tmp_path / "alpha.py").write_text("import beta\n", encoding="utf-8")
+    (tmp_path / "beta.py").write_text("import alpha\n", encoding="utf-8")
+    (tmp_path / "unused.py").write_text("VALUE = 1\n", encoding="utf-8")
+
+    result = scan_repository(tmp_path)
+    architecture = result["architecture"]
+
+    assert architecture["cycle_count"] == 1
+    assert architecture["cycles"] == [["alpha.py", "beta.py"]]
+    assert architecture["entry_points"] == ["main.py"]
+    assert architecture["isolated_count"] == 1
+    assert architecture["node_metrics"]["alpha.py"]["in_degree"] == 2
+    assert architecture["node_metrics"]["alpha.py"]["out_degree"] == 1
+    assert architecture["node_metrics"]["alpha.py"]["cycle_group"] == 1
+
+
 def test_security_findings_redact_credentials(tmp_path):
     (tmp_path / "settings.py").write_text('API_KEY = "abcd1234secretvalue"\n', encoding="utf-8")
 

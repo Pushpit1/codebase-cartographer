@@ -43,8 +43,50 @@ type GraphNode = {
   language: string;
   kind: string;
   symbol_count: number;
+  directory: string;
+  in_degree: number;
+  out_degree: number;
+  is_entry_point: boolean;
+  cycle_group: number | null;
 };
-type GraphEdge = { source: string; target: string; line: number; type: string };
+type GraphEdge = { source: string; target: string; line: number; type: string; evidence: string };
+type GraphInsights = {
+  origin: string;
+  directory_count: number;
+  entry_point_count: number;
+  entry_points: string[];
+  entry_points_truncated: boolean;
+  cycle_count: number;
+  cycles: string[][];
+  cycles_truncated: boolean;
+  isolated_count: number;
+  top_imported_files: string[];
+};
+type GraphData = {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  insights: GraphInsights;
+  total_nodes: number;
+  total_edges: number;
+};
+const EMPTY_GRAPH: GraphData = {
+  nodes: [],
+  edges: [],
+  total_nodes: 0,
+  total_edges: 0,
+  insights: {
+    origin: "static_import_analysis",
+    directory_count: 0,
+    entry_point_count: 0,
+    entry_points: [],
+    entry_points_truncated: false,
+    cycle_count: 0,
+    cycles: [],
+    cycles_truncated: false,
+    isolated_count: 0,
+    top_imported_files: [],
+  },
+};
 type Evidence = { path: string; score: number; matches: { line: number; text: string }[] };
 type Interpretation = {
   text: string;
@@ -112,60 +154,140 @@ function EmptyPanel({ icon: Icon, title, detail, action }: {
   );
 }
 
-function GraphView({ nodes, edges, onSelect }: {
-  nodes: GraphNode[]; edges: GraphEdge[]; onSelect: (path: string) => void;
+function GraphView({ nodes, edges, totalEdges, onSelect }: {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  totalEdges: number;
+  onSelect: (path: string) => void;
 }) {
+  const [query, setQuery] = useState("");
+  const [selectedPath, setSelectedPath] = useState("");
+  const [focusSelection, setFocusSelection] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const width = 900;
   const height = 510;
-  const columns = Math.max(1, Math.ceil(Math.sqrt(nodes.length)));
-  const positions = new Map(nodes.map((node, index) => {
+  const matchingNodes = nodes
+    .filter((node) => `${node.path} ${node.language}`.toLowerCase().includes(query.toLowerCase()))
+    .sort((left, right) => left.directory.localeCompare(right.directory) || left.path.localeCompare(right.path));
+  const related = new Set<string>(selectedPath ? [selectedPath] : []);
+  if (selectedPath) {
+    edges.forEach((edge) => {
+      if (edge.source === selectedPath) related.add(edge.target);
+      if (edge.target === selectedPath) related.add(edge.source);
+    });
+  }
+  const displayedNodes = matchingNodes.filter((node) =>
+    !focusSelection || !selectedPath || related.has(node.path)
+  );
+  const displayedPaths = new Set(displayedNodes.map((node) => node.path));
+  const displayedEdges = edges.filter((edge) =>
+    displayedPaths.has(edge.source) && displayedPaths.has(edge.target)
+  );
+  const columns = Math.max(1, Math.ceil(Math.sqrt(displayedNodes.length)));
+  const rows = Math.max(1, Math.ceil(displayedNodes.length / columns));
+  const positions = new Map(displayedNodes.map((node, index) => {
     const column = index % columns;
     const row = Math.floor(index / columns);
-    const rows = Math.ceil(nodes.length / columns);
     return [node.id, {
       x: 70 + (column + 0.5) * ((width - 140) / columns),
       y: 58 + (row + 0.5) * ((height - 116) / rows),
     }];
   }));
+  const selectedNode = nodes.find((node) => node.path === selectedPath);
+  const viewWidth = width / zoom;
+  const viewHeight = height / zoom;
+  const viewBox = `${(width - viewWidth) / 2} ${(height - viewHeight) / 2} ${viewWidth} ${viewHeight}`;
+  const openSelected = () => selectedNode && onSelect(selectedNode.path);
   return (
     <div className="graph-frame">
       <div className="graph-tools">
+        <label className="graph-search">
+          <Search size={13} aria-hidden="true" />
+          <input aria-label="Filter graph files" value={query} onChange={(event) => setQuery(event.target.value)}
+            placeholder="Filter files or languages" />
+          {query && <button aria-label="Clear graph filter" onClick={() => setQuery("")}><X size={12} /></button>}
+        </label>
         <span><span className="legend-dot" /> indexed file</span>
         <span><span className="legend-line" /> static import</span>
-        <span className="graph-count">{nodes.length} nodes · {edges.length} edges</span>
+        <span><span className="legend-cycle" /> cycle member</span>
+        <div className="graph-controls">
+          <button aria-label="Zoom out" disabled={zoom <= 0.6} onClick={() => setZoom((value) => Math.max(0.6, value - 0.2))}>−</button>
+          <span>{Math.round(zoom * 100)}%</span>
+          <button aria-label="Zoom in" disabled={zoom >= 2.2} onClick={() => setZoom((value) => Math.min(2.2, value + 0.2))}>+</button>
+          <button aria-label="Reset zoom" onClick={() => setZoom(1)}>Reset</button>
+        </div>
+        <button className={`graph-focus ${focusSelection ? "active" : ""}`}
+          disabled={!selectedPath} onClick={() => setFocusSelection((value) => !value)}>
+          {focusSelection ? "Show all" : "Focus selection"}
+        </button>
+        <span className="graph-count">{displayedNodes.length}/{nodes.length} loaded · {displayedEdges.length}/{totalEdges} edges</span>
       </div>
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Repository import dependency graph">
+      <svg viewBox={viewBox} role="img" aria-label="Repository import dependency graph">
         <defs>
           <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
             <path d="M32 0H0V32" fill="none" stroke="rgba(147,167,184,.07)" strokeWidth="1" />
           </pattern>
+          <marker id="graph-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7"
+            orient="auto-start-reverse">
+            <path d="M0 0 8 4 0 8Z" fill="#668278" />
+          </marker>
         </defs>
         <rect width={width} height={height} fill="url(#grid)" />
-        {edges.map((edge, index) => {
+        {displayedEdges.map((edge, index) => {
           const source = positions.get(edge.source);
           const target = positions.get(edge.target);
-          return source && target ? (
+          if (!source || !target) return null;
+          const highlighted = !selectedPath || related.has(edge.source) && related.has(edge.target);
+          return edge.source === edge.target ? (
+            <path key={`${edge.source}-${edge.target}-${index}`}
+              d={`M${source.x - 4} ${source.y - 5} C${source.x - 35} ${source.y - 34}, ${source.x + 35} ${source.y - 34}, ${source.x + 4} ${source.y - 5}`}
+              className={`graph-edge ${highlighted ? "" : "muted"}`} markerEnd="url(#graph-arrow)" />
+          ) : (
             <line key={`${edge.source}-${edge.target}-${index}`} x1={source.x} y1={source.y}
-              x2={target.x} y2={target.y} className="graph-edge" />
-          ) : null;
+              x2={target.x} y2={target.y} className={`graph-edge ${highlighted ? "" : "muted"}`}
+              markerEnd="url(#graph-arrow)" />
+          );
         })}
-        {nodes.map((node) => {
+        {displayedNodes.map((node) => {
           const point = positions.get(node.id);
           if (!point) return null;
+          const highlighted = !selectedPath || related.has(node.path);
+          const radius = Math.min(10, 5 + Math.sqrt(node.in_degree + node.out_degree));
+          const className = [
+            "graph-node",
+            node.path === selectedPath ? "selected" : "",
+            node.cycle_group ? "cycle" : "",
+            node.is_entry_point ? "entry" : "",
+            highlighted ? "" : "muted",
+          ].filter(Boolean).join(" ");
           return (
-            <g key={node.id} className="graph-node" role="button" tabIndex={0}
-              onClick={() => onSelect(node.path)}
-              onKeyDown={(event) => event.key === "Enter" && onSelect(node.path)}>
-              <circle cx={point.x} cy={point.y} r="5" />
-              <text x={point.x + 11} y={point.y + 4}>{node.label.slice(0, 27)}</text>
-              <title>{node.path} · {node.language}</title>
+            <g key={node.id} className={className} role="button" tabIndex={0}
+              aria-label={`${node.path}, ${node.language}, ${node.in_degree} dependents, ${node.out_degree} imports`}
+              aria-pressed={node.path === selectedPath}
+              onClick={() => setSelectedPath(node.path)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setSelectedPath(node.path);
+                }
+              }}>
+              <circle cx={point.x} cy={point.y} r={radius} />
+              <text x={point.x + radius + 5} y={point.y + 4}>{node.label.slice(0, 27)}</text>
+              <title>{node.path} · {node.language} · {node.directory} · {node.in_degree} dependents · {node.out_degree} imports</title>
             </g>
           );
         })}
       </svg>
-      {nodes.length === 0 && (
-        <div className="graph-empty">No source relationships yet. Run a repository scan to build the map.</div>
+      {displayedNodes.length === 0 && (
+        <div className="graph-empty">No files match this filter. Try another path or language.</div>
       )}
+      {selectedNode && <div className="graph-selection">
+        <div><strong>{selectedNode.path}</strong><span>{selectedNode.language} · {selectedNode.directory}</span></div>
+        <span>{selectedNode.in_degree} dependents · {selectedNode.out_degree} imports · {selectedNode.symbol_count} symbols</span>
+        {selectedNode.cycle_group && <span className="cycle-label">Cycle group {selectedNode.cycle_group}</span>}
+        {selectedNode.is_entry_point && <span className="entry-label">Filename entry-point heuristic</span>}
+        <button className="button secondary" onClick={openSelected}>Open source</button>
+      </div>}
     </div>
   );
 }
@@ -181,7 +303,7 @@ export default function Home() {
   const [files, setFiles] = useState<CodeFile[]>([]);
   const [fileQuery, setFileQuery] = useState("");
   const [selectedFile, setSelectedFile] = useState<{ file: CodeFile; content: string } | null>(null);
-  const [graph, setGraph] = useState<{ nodes: GraphNode[]; edges: GraphEdge[] }>({ nodes: [], edges: [] });
+  const [graph, setGraph] = useState<GraphData>(EMPTY_GRAPH);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [askText, setAskText] = useState("");
   const [evidence, setEvidence] = useState<Evidence[]>([]);
@@ -233,7 +355,7 @@ export default function Home() {
     try {
       const [fileResult, graphResult, securityResult] = await Promise.all([
         api<{ files: CodeFile[] }>(`/repositories/${repositoryId}/files?limit=500`),
-        api<{ nodes: GraphNode[]; edges: GraphEdge[] }>(`/repositories/${repositoryId}/graph?limit=350`),
+        api<GraphData>(`/repositories/${repositoryId}/graph?limit=350`),
         api<{ findings: Finding[] }>(`/repositories/${repositoryId}/security`),
       ]);
       setFiles(fileResult.files);
@@ -244,7 +366,7 @@ export default function Home() {
         setError(reason.message);
       }
       setFiles([]);
-      setGraph({ nodes: [], edges: [] });
+      setGraph(EMPTY_GRAPH);
       setFindings([]);
     }
   }, []);
@@ -254,7 +376,7 @@ export default function Home() {
     let active = true;
     Promise.all([
       api<{ files: CodeFile[] }>(`/repositories/${selectedId}/files?limit=500`),
-      api<{ nodes: GraphNode[]; edges: GraphEdge[] }>(`/repositories/${selectedId}/graph?limit=350`),
+      api<GraphData>(`/repositories/${selectedId}/graph?limit=350`),
       api<{ findings: Finding[] }>(`/repositories/${selectedId}/security`),
     ]).then(([fileResult, graphResult, securityResult]) => {
       if (!active) return;
@@ -267,7 +389,7 @@ export default function Home() {
         setError(reason instanceof Error ? reason.message : "Repository data could not be loaded.");
       }
       setFiles([]);
-      setGraph({ nodes: [], edges: [] });
+      setGraph(EMPTY_GRAPH);
       setFindings([]);
     });
     return () => { active = false; };
@@ -660,14 +782,53 @@ export default function Home() {
               {section === "architecture" && (
                 <section className="architecture-view">
                   <div className="page-heading compact-heading"><div><div className="eyebrow">STATIC IMPORT TOPOLOGY</div><h1>Architecture map</h1>
-                    <p className="subheading">Nodes are indexed files. Edges are imports resolved from source.</p></div>
+                    <p className="subheading">Static import relationships and naming heuristics from this scan; dynamic behavior is unknown.</p></div>
                     <span className="source-badge"><span />STATIC ANALYSIS</span>
                   </div>
-                  {graph.nodes.length ? <GraphView nodes={graph.nodes} edges={graph.edges}
-                    onSelect={(path) => { setSection("files"); void selectFile(selectedRepo.id, path); }} />
+                  {graph.nodes.length ? <>
+                    <div className="metric-grid architecture-metrics">
+                      <Metric label="DIRECTORIES" value={graph.insights.directory_count} icon={FolderGit2} hint="Parent folders in the indexed graph" />
+                      <Metric label="ENTRY CANDIDATES" value={graph.insights.entry_point_count} icon={ArrowRight} hint="Filename heuristic, not runtime proof" />
+                      <Metric label="CYCLE GROUPS" value={graph.insights.cycle_count} icon={GitFork} hint="Strongly connected import components" />
+                      <Metric label="ISOLATED FILES" value={graph.insights.isolated_count} icon={FileCode2} hint="No resolved inbound or outbound imports" />
+                    </div>
+                    <GraphView nodes={graph.nodes} edges={graph.edges} totalEdges={graph.total_edges}
+                      onSelect={(path) => { setSection("files"); void selectFile(selectedId, path); }} />
+                    <div className="architecture-insights">
+                      <section className="panel">
+                        <PanelTitle title="Entry-point candidates" eyebrow="FILENAME HEURISTIC" />
+                        {graph.insights.entry_points.length ? <div className="architecture-paths">
+                          {graph.insights.entry_points.slice(0, 6).map((path) =>
+                            <button key={path} onClick={() => { setSection("files"); void selectFile(selectedId, path); }}>
+                              <ArrowRight size={13} /><span>{path}</span>
+                            </button>)}
+                          {graph.insights.entry_points_truncated && <small>Additional candidates are available in the graph.</small>}
+                        </div> : <p className="muted-copy">No filenames matched the entry-point heuristic.</p>}
+                      </section>
+                      <section className="panel">
+                        <PanelTitle title="Most imported files" eyebrow="STATIC IN-DEGREE" />
+                        {graph.insights.top_imported_files.length ? <div className="architecture-paths">
+                          {graph.insights.top_imported_files.slice(0, 6).map((path, index) =>
+                            <button key={path} onClick={() => { setSection("files"); void selectFile(selectedId, path); }}>
+                              <span className="rank">{String(index + 1).padStart(2, "0")}</span><span>{path}</span>
+                            </button>)}
+                        </div> : <p className="muted-copy">No resolved import relationships were found.</p>}
+                      </section>
+                    </div>
+                    {graph.insights.cycle_count > 0 && <section className="panel cycle-panel">
+                      <PanelTitle title="Circular import groups" eyebrow="STATIC STRONGLY CONNECTED COMPONENTS" />
+                      <div className="architecture-paths">
+                        {graph.insights.cycles.map((cycle, index) =>
+                          <button key={index} onClick={() => { setSection("files"); void selectFile(selectedId, cycle[0]); }}>
+                            <GitFork size={13} /><span>{cycle.join("  ↔  ")}</span>
+                          </button>)}
+                        {graph.insights.cycles_truncated && <small>More cycle groups exist; totals are based on the full scan.</small>}
+                      </div>
+                    </section>}
+                  </>
                     : <EmptyPanel icon={Network} title="No dependency graph yet" detail="Scan source files with resolvable imports to populate this map." />}
                   <div className="architecture-foot"><span><GitBranch size={14} /> Import direction: importer → imported module</span>
-                    <span>Showing at most 350 files to keep rendering responsive.</span></div>
+                    <span>Showing {graph.nodes.length} of {graph.total_nodes} files and {graph.edges.length} of {graph.total_edges} import statements.</span></div>
                 </section>
               )}
 

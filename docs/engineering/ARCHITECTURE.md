@@ -18,11 +18,11 @@ Next.js 16 and React 19 provide the single-page engineering workspace. The catch
 
 ### Backend
 
-`backend/app/main.py` exposes repository, scan-job, file, graph, search, query, impact, Feature Lab, security, debug, and investigation routes. `ingestion.py` validates and extracts bounded ZIP archives. `scanner.py` indexes text files, extracts Python AST facts and common JavaScript/TypeScript patterns, resolves supported imports, and calculates impact. `database.py` applies the versioned SQL migration and persists repositories, scans, jobs, and investigations.
+`backend/app/main.py` exposes repository, scan-job, file, graph, search, query, impact, Feature Lab, security, debug, and investigation routes. `ingestion.py` validates and extracts bounded ZIP archives. `scanner.py` indexes text files, extracts Python AST facts and common JavaScript/TypeScript patterns, resolves supported imports, and calculates impact. `database.py` applies the versioned SQL migration and persists repositories, scans, jobs, and investigations. Architecture responses derive unique inbound/outbound file degrees, parent-directory groups, filename-based entry-point candidates, isolated-file counts, and strongly connected import-cycle groups from the scanner's stored files and edges.
 
 ### Persistence and analysis
 
-SQLite is the default store. It and uploaded repositories live below `CARTOGRAPHER_DATA_DIR` (the Compose volume is `/data`). The scanner does not execute repository code. Python has AST-based extraction; JavaScript/TypeScript support uses static patterns and is not a full parser. Other known extensions may be indexed as text without equivalent symbol analysis. Graph nodes/edges are derived from indexed files and resolved imports rather than a graph database.
+SQLite is the default store. It and uploaded repositories live below `CARTOGRAPHER_DATA_DIR` (the Compose volume is `/data`). The scanner does not execute repository code. Python has AST-based extraction; JavaScript/TypeScript support uses static patterns and is not a full parser. Other known extensions may be indexed as text without equivalent symbol analysis. Graph nodes/edges are derived from indexed files and resolved imports rather than a graph database. Directory names are grouping metadata, entry-point names are heuristics, and graph degree counts unique neighboring files; none establishes runtime behavior.
 
 Ollama is optional. When configured, only retrieved, redacted source excerpts are sent; returned citations must match supplied paths and lines. Without a configured model, answers use retrieval evidence.
 

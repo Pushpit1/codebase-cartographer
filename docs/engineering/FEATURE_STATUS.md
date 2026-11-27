@@ -1,23 +1,37 @@
-# Feature status
+# Product requirement audit
 
-Status reflects implementation and verification, not the broader product vision.
+Status reflects code currently present and verified, not the original product vision.
 
-| Area | Status | Verified scope / limitation |
+| Requirement area | Status | Current evidence / gap |
 |---|---|---|
-| Local repository onboarding | Implemented | Folder paths are restricted to configured allowlisted roots. |
-| ZIP onboarding | Implemented | Bounded extraction with path traversal and symlink rejection; never executes uploaded code. |
-| Scan jobs and persistence | Implemented | FastAPI job states and SQLite persistence; no distributed queue or durable worker. |
-| Language detection | Partial | Python AST and common JavaScript/TypeScript patterns; other extensions are not equivalently parsed. |
-| Architecture graph | Partial | File/import graph from resolved static imports; no runtime calls or service/data-flow graph. |
-| Source browser and search | Implemented | Indexed source, keyword/symbol results, bounded source display, and evidence-backed paths/lines. |
-| Repository Q&A | Partial | Retrieval-grounded responses with optional Ollama interpretation; model availability is external and citations are constrained to retrieved evidence. |
-| Change impact | Partial | Direct/transitive reverse-import impact, filename-based test matching, explicit limitations. |
-| Feature Lab | Partial | Persists inspectable plans and approval records; no source edits, worktree, test run, diff, or PR. |
-| Security analysis | Limited | Narrow static patterns for common secret assignments, SQL interpolation, unsafe HTML, and shell use; not a vulnerability scanner or audit. |
-| Debugging | Partial | Maps Python traceback file references to indexed files; no runtime tracing or verified root-cause analysis. |
-| Frontend workspace | Implemented | Responsive Next.js workspace for onboarding and current analysis workflows; no dedicated full set of product-vision pages. |
-| API authentication | Limited | Optional shared API token, required in production; no user accounts, roles, tenancy, or per-repository authorization. |
-| Git intelligence/providers | Not implemented | No GitHub/GitLab/Bitbucket ingestion, history analysis, PR analysis, or Git mutation. |
-| Tests/performance intelligence | Not implemented | No coverage analysis, test execution, profiling, or benchmark measurements. |
-| Autonomous engineering | Not implemented | No source execution, code editing, isolated workspace, automatic PR, or deployment. |
-| Deployment | Not released | Compose configuration validates; Docker image build was blocked because Docker Engine was unavailable. No verified GitHub remote or Vercel project. |
+| Local repository onboarding | **Implemented** | Folder paths are restricted to `ALLOWED_REPO_ROOTS`. |
+| ZIP onboarding | **Implemented** | Bounded extraction, traversal/symlink rejection, cleanup, and upload flow; archives are never executed. |
+| GitHub/GitLab/Bitbucket ingestion | **Missing** | No provider auth, repository picker, or remote archive ingestion. |
+| Repository scanning and persistence | **Partial** | Bounded full scans persist in SQLite; no incremental scans, cache invalidation, durable worker queue, or cancellation. |
+| Language/framework/dependency detection | **Partial** | Python AST and JS/TS regex extraction; other extensions are classified/indexed, not equivalently parsed. Dependency/framework detection covers a limited set of manifest formats. |
+| Code navigation and Q&A | **Partial** | Keyword/symbol search and source path/line evidence work. Optional Ollama adds interpretation; no embeddings, hybrid retrieval, call-site/definition navigation, or saved investigations UI. |
+| Architecture graph | **Partial** | File-level resolved imports with unique in/out degree, directory grouping, filename-based entry-point candidates, isolated-file counts, and strongly connected import cycles. UI supports filter, zoom, neighbor focus, selection, and source navigation. No package/service/API/database/data-flow modeling, runtime calls, architecture snapshots, or drift analysis. |
+| Change-impact analysis | **Partial** | Direct/transitive reverse-import impact and filename-based test suggestions; dynamic imports and runtime effects are unknown. |
+| Feature Lab planning | **Partial** | Persists evidence-backed plans and approval records; approval does not execute changes. |
+| Feature Lab code changes | **Missing** | No isolated worktree/container, patch application, actual diff, test execution, rollback, or PR creation. |
+| AI engineering agent | **Missing** | No tool-enabled agent or permission modes; Ollama is interpretation-only and repository text is treated as untrusted. |
+| Debugging | **Partial** | Maps Python traceback file references to indexed files; no runtime trace, reproduction, confirmed root cause, or regression-test execution. |
+| Security intelligence | **Partial** | Narrow static patterns for common secret assignments, SQL interpolation, unsafe HTML, and shell use. No comprehensive OWASP/Semgrep/dependency audit or authorization model. |
+| Refactoring intelligence | **Missing** | No duplicate/dead-code, complexity, or approved refactoring workflow. |
+| Testing intelligence | **Partial** | Test-file discovery/count and filename-based impact hints. No source-to-test mapping, coverage, test execution, test generation, or flaky-test history. |
+| Performance intelligence | **Missing** | No profiling, benchmark, bundle analysis, or evidence-backed performance findings. |
+| Git/PR intelligence | **Missing** | No Git history, branch/PR analysis, release notes, or Git provider integration. |
+| Database/API intelligence | **Missing** | No schema, ORM, migration, API endpoint, or frontend-to-backend route analysis. |
+| Authentication/authorization | **Partial** | Optional shared API token, required in production. No user identity, roles, tenancy, per-repository ACLs, or cross-user isolation. |
+| Rate limiting/abuse controls | **Missing** | No request rate limiting or distributed quotas; upload and scan size bounds are present. |
+| PostgreSQL / production persistence | **Missing** | SQLite only; no PostgreSQL adapter, migration chain, backup/restore validation, or multi-instance coordination. |
+| Premium engineering workspace | **Partial** | Responsive Next.js workspace covers overview, files, architecture, Feature Lab analysis, debugging lookup, and security findings. Other product-vision workspaces and configurable panels are absent. |
+| Metrics and execution state | **Partial** | Displayed scan/file/import/finding counts derive from scanner/API data. No autonomous execution timeline, test metrics, coverage, or performance metrics. |
+| CI | **Partial** | GitHub Actions workflow exists but has not run on a remote. |
+| Docker deployment | **Blocked** | Compose configuration validates; image/runtime build could not be verified because the local Docker Engine was unavailable. |
+| GitHub release | **Blocked** | Two local commits are preserved, but no remote is configured and no verified user-owned destination was found. |
+| Vercel/backend production release | **Blocked** | No verified Vercel project or persistent backend/database target and production credentials are configured. |
+
+### Evidence-calibration rules
+
+Static import edges and scanner matches are source-derived facts within parser limits. Directory grouping and naming-based entry points are heuristics. Ollama text is an inference constrained to retrieved evidence. Runtime behavior, dynamic loading, external callers, and unsupported language semantics remain unknown rather than verified absent.

@@ -45,6 +45,7 @@ from app.database import (
 from app.ingestion import extract_upload
 from app.scanner import (
     SOURCE_PATH_MENTION,
+    architecture_insights,
     feature_plan,
     impact_analysis,
     redact_source,
@@ -409,7 +410,10 @@ def repository_graph(
     repository_id: str, limit: int = Query(default=500, ge=1, le=2000)
 ) -> dict[str, Any]:
     analysis = _analysis_or_409(_repository_or_404(repository_id))
-    files = analysis.get("files", [])[:limit]
+    all_files = analysis.get("files", [])
+    all_edges = analysis.get("edges", [])
+    architecture = analysis.get("architecture") or architecture_insights(all_files, all_edges)
+    files = all_files[:limit]
     included = {item["path"] for item in files}
     return {
         "nodes": [
@@ -420,15 +424,27 @@ def repository_graph(
                 "language": item["language"],
                 "kind": item["kind"],
                 "symbol_count": len(item["symbols"]),
+                **architecture["node_metrics"].get(item["path"], {}),
             }
             for item in files
         ],
         "edges": [
-            edge
-            for edge in analysis.get("edges", [])
-            if edge["source"] in included and edge["target"] in included
+            edge for edge in all_edges if edge["source"] in included and edge["target"] in included
         ],
-        "total_nodes": len(analysis.get("files", [])),
+        "total_nodes": len(all_files),
+        "total_edges": len(all_edges),
+        "insights": {
+            "origin": architecture["origin"],
+            "directory_count": architecture["directory_count"],
+            "entry_point_count": architecture["entry_point_count"],
+            "entry_points": architecture["entry_points"][:25],
+            "entry_points_truncated": len(architecture["entry_points"]) > 25,
+            "cycle_count": architecture["cycle_count"],
+            "cycles": architecture["cycles"],
+            "cycles_truncated": architecture["cycles_truncated"],
+            "isolated_count": architecture["isolated_count"],
+            "top_imported_files": architecture["top_imported_files"],
+        },
         "origin": "static_import_analysis",
     }
 

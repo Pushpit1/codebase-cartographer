@@ -9,7 +9,10 @@
 - Docker Compose configuration validation passed. Image build could not run because Docker CLI could not reach the Docker Desktop Linux engine.
 - Updated project state, architecture, feature status, test matrix, decisions, deployment, and security records to reflect the implementation and verified limitations.
 - Initialized a local Git repository on `main` and created an initial implementation commit. The working tree was clean at verification; no remote is configured, so no push or deployment was performed. The `.env` file was not inspected.
+- Audited the product vision into implemented/partial/missing/blocked statuses in `FEATURE_STATUS.md`.
+- Extended scanner-derived architecture evidence with unique dependency degrees, directory groups, filename-based entry-point candidates, isolated-file counts, and strongly connected import cycles. Added graph filters, relationship focus, zoom, accessible node selection, source navigation, and insight panels.
+- Re-ran backend checks: **15 passed, 1 skipped**, Ruff clean. Frontend lint, typecheck, and production build passed. Browser verified a real backend graph, zoom, node selection, one-hop focus, and no horizontal overflow at 879 CSS pixels.
 
 ## Remaining work
 
-Browser-driven end-to-end/visual verification, Docker image/runtime verification, a confirmed GitHub remote, and production hosting/Vercel linkage remain outstanding. The full autonomous engineering scope is explicitly recorded as incomplete in `FEATURE_STATUS.md` and `ROADMAP.md`.
+Phone-sized responsive verification, Docker image/runtime verification, a confirmed GitHub remote, and production hosting/Vercel linkage remain outstanding. The full autonomous engineering scope is explicitly recorded as incomplete in `FEATURE_STATUS.md` and `ROADMAP.md`.

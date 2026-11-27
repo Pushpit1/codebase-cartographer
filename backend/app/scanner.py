@@ -81,6 +81,20 @@ TEXT_FILENAMES = {
     "go.mod",
     "package.json",
 }
+ENTRY_POINT_NAMES = {
+    "__main__.py",
+    "app.py",
+    "asgi.py",
+    "index.js",
+    "index.ts",
+    "main.py",
+    "main.js",
+    "main.ts",
+    "manage.py",
+    "server.js",
+    "server.ts",
+    "wsgi.py",
+}
 JS_IMPORT = re.compile(r"""(?:import\s+(?:[^'"]+?\s+from\s+)?|require\s*\()\s*['"]([^'"]+)['"]""")
 SOURCE_PATH_MENTION = re.compile(
     r"(?<![\w/])(?:[\w.-]+/)*[\w.-]+\.(?:py|pyi|js|jsx|mjs|cjs|ts|tsx|go|rs|java|c|h|cpp|hpp|cs|php|rb|sql)(?!\w)",
@@ -315,6 +329,90 @@ def _resolve_import(source_path: str, module: str, all_paths: set[str]) -> str |
     return None
 
 
+def architecture_insights(
+    files: list[dict[str, Any]], edges: list[dict[str, Any]]
+) -> dict[str, Any]:
+    paths = sorted(item["path"] for item in files)
+    adjacency = {path: set() for path in paths}
+    reverse = {path: set() for path in paths}
+    for edge in edges:
+        source, target = edge["source"], edge["target"]
+        if source in adjacency and target in adjacency:
+            adjacency[source].add(target)
+            reverse[target].add(source)
+
+    visited: set[str] = set()
+    finish_order = []
+    for path in paths:
+        if path in visited:
+            continue
+        visited.add(path)
+        stack = [(path, iter(sorted(adjacency[path])))]
+        while stack:
+            current, children = stack[-1]
+            child = next(children, None)
+            if child is None:
+                finish_order.append(current)
+                stack.pop()
+            elif child not in visited:
+                visited.add(child)
+                stack.append((child, iter(sorted(adjacency[child]))))
+
+    visited.clear()
+    cycles = []
+    for path in reversed(finish_order):
+        if path in visited:
+            continue
+        component = []
+        stack = [path]
+        visited.add(path)
+        while stack:
+            current = stack.pop()
+            component.append(current)
+            for parent in sorted(reverse[current], reverse=True):
+                if parent not in visited:
+                    visited.add(parent)
+                    stack.append(parent)
+        if len(component) > 1 or component[0] in adjacency[component[0]]:
+            cycles.append(sorted(component))
+    cycles.sort(key=lambda component: component[0])
+
+    cycle_groups = {
+        path: group for group, component in enumerate(cycles, start=1) for path in component
+    }
+    entry_points = [path for path in paths if PurePosixPath(path).name.lower() in ENTRY_POINT_NAMES]
+    node_metrics = {}
+    for path in paths:
+        parent = PurePosixPath(path).parent.as_posix()
+        node_metrics[path] = {
+            "directory": parent if parent != "." else "root",
+            "in_degree": len(reverse[path]),
+            "out_degree": len(adjacency[path]),
+            "is_entry_point": path in entry_points,
+            "cycle_group": cycle_groups.get(path),
+        }
+
+    return {
+        "origin": "static_import_analysis",
+        "directory_count": len({item["directory"] for item in node_metrics.values()}),
+        "entry_point_count": len(entry_points),
+        "entry_points": entry_points,
+        "cycle_count": len(cycles),
+        "cycles": cycles[:25],
+        "cycles_truncated": len(cycles) > 25,
+        "isolated_count": sum(
+            1
+            for item in node_metrics.values()
+            if item["in_degree"] == 0 and item["out_degree"] == 0
+        ),
+        "top_imported_files": sorted(
+            (path for path, metrics in node_metrics.items() if metrics["in_degree"] > 0),
+            key=lambda path: (-node_metrics[path]["in_degree"], path),
+        )[:8],
+        "node_metrics": node_metrics,
+    }
+
+
 def scan_repository(
     root: Path,
     progress: Callable[[int, str], None] | None = None,
@@ -391,7 +489,7 @@ def scan_repository(
     edges = []
     for item in unresolved_imports:
         target = _resolve_import(item["source"], item["module"], paths)
-        if target and target != item["source"]:
+        if target:
             edges.append(
                 {
                     "source": item["source"],
@@ -465,11 +563,13 @@ def scan_repository(
     top_files = sorted(
         files, key=lambda item: incoming[item["path"]] * 2 + outgoing[item["path"]], reverse=True
     )[:8]
+    architecture = architecture_insights(files, edges)
     return {
         "files": files,
         "symbols": all_symbols,
         "edges": edges,
         "findings": findings,
+        "architecture": architecture,
         "summary": {
             "file_count": len(files),
             "code_count": sum(1 for item in files if item["kind"] in {"source", "test"}),

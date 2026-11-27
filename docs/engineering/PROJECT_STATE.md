@@ -6,7 +6,7 @@ Deliver Codebase Cartographer as a source-grounded, local-first repository-intel
 
 ## Current implementation
 
-- `backend/` contains a FastAPI API, bounded local/ZIP ingestion, Python and JavaScript/TypeScript-oriented static scanning, SQLite persistence, source search, import graph, impact plans, limited security patterns, traceback lookup, and optional Ollama interpretation.
+- `backend/` contains a FastAPI API, bounded local/ZIP ingestion, Python and JavaScript/TypeScript-oriented static scanning, SQLite persistence, source search, scanner-derived import graph insights (degrees, filename entry candidates, isolated files, cycles), impact plans, limited security patterns, traceback lookup, and optional Ollama interpretation.
 - `frontend/` contains a Next.js 16 / React 19 TypeScript workspace and same-origin API proxy.
 - `docker-compose.yml` runs the backend and frontend with a persistent data volume and read-only repository mount.
 - `.github/workflows/ci.yml` defines backend and frontend checks.
@@ -14,8 +14,8 @@ Deliver Codebase Cartographer as a source-grounded, local-first repository-intel
 
 ## Verified
 
-- Backend: Ruff format/check clean; **14 tests passed, 1 skipped**.
-- Frontend: ESLint, TypeScript check, and Next.js production build passed.
+- Backend: Ruff format/check clean; **15 tests passed, 1 skipped**.
+- Frontend: ESLint, TypeScript check, and Next.js production build passed. Browser verified architecture metrics, graph zoom/selection/focus, and no horizontal overflow at 879 CSS pixels.
 - Docker Compose configuration parses successfully.
 - Docker image build was attempted but could not connect to the Docker Desktop Linux engine; containers were not built or run.
 - The `.env` file was not read or modified.
@@ -30,7 +30,7 @@ The folder is now a local Git repository on `main` with an initial implementatio
 
 ## Next actions
 
-1. Validate backend and frontend together in a browser and add focused UI journey coverage.
-2. Verify Compose builds and runtime health when Docker Engine is available.
-3. Configure the intended GitHub repository and Vercel/backend hosting only after the user-owned targets and required production secrets are available.
-4. Expand scanner and ingestion coverage, then pursue Git integration and isolated code execution as separate security-reviewed milestones.
+1. Verify Compose builds and runtime health when Docker Engine is available.
+2. Configure the intended GitHub repository and Vercel/backend hosting only after the user-owned targets and required production secrets are available.
+3. Implement safe isolated Feature Lab changes and tests only with a verified sandbox/runtime boundary; do not fall back to host execution.
+4. Continue the incomplete areas listed in `FEATURE_STATUS.md`, prioritizing authentication/isolation and production persistence before public deployment.

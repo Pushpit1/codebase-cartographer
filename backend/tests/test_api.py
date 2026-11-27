@@ -26,6 +26,11 @@ def test_local_scan_flow_returns_real_graph_and_impact(tmp_path, monkeypatch):
         assert job.json()["job"]["status"] == "completed"
         graph = client.get(f"/api/repositories/{repository_id}/graph").json()
         assert {node["path"] for node in graph["nodes"]} == {"api.py", "core.py"}
+        graph_nodes = {node["path"]: node for node in graph["nodes"]}
+        assert graph_nodes["api.py"]["out_degree"] == 1
+        assert graph_nodes["core.py"]["in_degree"] == 1
+        assert graph["insights"]["origin"] == "static_import_analysis"
+        assert graph["insights"]["isolated_count"] == 0
         source_response = client.get(f"/api/repositories/{repository_id}/file?path=core.py")
         assert "this-is-a-secret-value" not in source_response.json()["content"]
         assert "[REDACTED]" in source_response.json()["content"]
