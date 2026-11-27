@@ -1,0 +1,20 @@
+# Test matrix
+
+Latest local verification for the reconstructed application:
+
+| Test | Result | Notes |
+|---|---|---|
+| Backend format | Passed | `uv run --extra test --with ruff ruff format app tests` |
+| Backend lint | Passed | `uv run --extra test --with ruff ruff check app tests` |
+| Backend tests | Passed | `uv run --extra test pytest -q`: 14 passed, 1 skipped. FastAPI/Starlette deprecation warnings remain. |
+| Frontend lint | Passed | `npm run lint` |
+| Frontend typecheck | Passed | `npm run typecheck` |
+| Frontend production build | Passed | `npm run build` using Next.js 16.4.6 and Turbopack. |
+| Compose configuration | Passed | `docker compose config -q` |
+| Docker image build | Blocked | Docker CLI could not connect to `dockerDesktopLinuxEngine`; images and runtime were not verified. |
+| Browser smoke | Passed | Workspace rendered; same-origin `/api/health` returned 200; local repository onboarding, scan, and source-cited Feature Lab analysis completed. |
+| Responsive visual check | Not run | Browser screenshot capture timed out; no phone/tablet viewport verification was completed. |
+| GitHub Actions | Not run | Workflow is committed to the source tree only; no remote CI result is available. |
+| Production deployment smoke test | Not attempted | No verified target project/backend URL or production credentials. |
+
+The backend tests cover scanner facts and impact, secret redaction, ZIP validation, and an API scan/graph/source/impact flow. They do not prove the unimplemented features listed in `FEATURE_STATUS.md`.

@@ -1,0 +1,67 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      CARTOGRAPHER_DATA_DIR: /data
+      ALLOWED_REPO_ROOTS: /workspace
+      API_TOKEN: ${API_TOKEN:-}
+      CORS_ORIGINS: http://localhost:5173
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-52428800}
+      SCAN_MAX_FILES: ${SCAN_MAX_FILES:-10000}
+      SCAN_MAX_FILE_BYTES: ${SCAN_MAX_FILE_BYTES:-2097152}
+      SCAN_MAX_TOTAL_BYTES: ${SCAN_MAX_TOTAL_BYTES:-524288000}
+      MAX_CONCURRENT_SCAN_JOBS: ${MAX_CONCURRENT_SCAN_JOBS:-2}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+      OLLAMA_ALLOW_REMOTE: ${OLLAMA_ALLOW_REMOTE:-false}
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:8001:8000"
+    volumes:
+      - cartographer_data:/data
+      - "${REPOSITORY_ROOT:-.}:/workspace:ro"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"
+      interval: 15s
+      timeout: 7s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    environment:
+      API_BASE_URL: http://backend:8000
+      API_TOKEN: ${API_TOKEN:-}
+    ports:
+      - "${HOST_BIND:-127.0.0.1}:5173:5173"
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5173/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 7s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  cartographer_data:

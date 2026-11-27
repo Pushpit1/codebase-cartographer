@@ -1,0 +1,36 @@
+# Project state
+
+## Objective
+
+Deliver Codebase Cartographer as a source-grounded, local-first repository-intelligence workspace. The current implementation is a functional core, not the full autonomous engineering platform described in the product brief.
+
+## Current implementation
+
+- `backend/` contains a FastAPI API, bounded local/ZIP ingestion, Python and JavaScript/TypeScript-oriented static scanning, SQLite persistence, source search, import graph, impact plans, limited security patterns, traceback lookup, and optional Ollama interpretation.
+- `frontend/` contains a Next.js 16 / React 19 TypeScript workspace and same-origin API proxy.
+- `docker-compose.yml` runs the backend and frontend with a persistent data volume and read-only repository mount.
+- `.github/workflows/ci.yml` defines backend and frontend checks.
+- `docs/engineering/` is the canonical engineering status and deployment documentation.
+
+## Verified
+
+- Backend: Ruff format/check clean; **14 tests passed, 1 skipped**.
+- Frontend: ESLint, TypeScript check, and Next.js production build passed.
+- Docker Compose configuration parses successfully.
+- Docker image build was attempted but could not connect to the Docker Desktop Linux engine; containers were not built or run.
+- The `.env` file was not read or modified.
+
+## Product boundaries
+
+The application currently supports local allowlisted folders and bounded ZIP uploads. Static graph edges represent resolved imports, not runtime calls or service flows. Feature Lab stores and approves evidence-backed plans; it does not modify code or run tests. There is no Git provider integration, user/tenant authentication, isolated execution, full security scanner, or production deployment.
+
+## Release status
+
+This folder still has no Git metadata or configured remote. No verified user-owned GitHub repository or matching Vercel project was identified in the earlier assessment. No commit, push, or deployment has been performed. Do not select a similarly named third-party repository or deploy to an unrelated project.
+
+## Next actions
+
+1. Validate backend and frontend together in a browser and add focused UI journey coverage.
+2. Verify Compose builds and runtime health when Docker Engine is available.
+3. Configure the intended GitHub repository and Vercel/backend hosting only after the user-owned targets and required production secrets are available.
+4. Expand scanner and ingestion coverage, then pursue Git integration and isolated code execution as separate security-reviewed milestones.
