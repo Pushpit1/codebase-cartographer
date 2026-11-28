@@ -1,147 +1,271 @@
+import os
+from pathlib import Path
+
+import pytest
+
+from app.core.config import settings
+from app.indexing.scanner import (
+    CachedFile,
+    RepositoryTooLarge,
+    UnsafeRepositoryPath,
+    scan_repository,
+    validate_repo_path,
+)
+
+
+@pytest.fixture(autouse=True)
+def mock_jev_responses(monkeypatch):
+    from app.services.jev_client import JevDecision, JevResult, jev_client
+
+    async def dummy_classify(*args, **kwargs):
+        return JevResult({
+            "architectural_role": JevDecision({"choice": "core", "confidence": 0.9})
+        })
+
+    async def dummy_risk(*args, **kwargs):
+        return JevResult({
+            "semantic_risk": JevDecision({"score": 5}),
+            "risk_category": JevDecision({"choice": "medium"})
+        })
+
+    async def dummy_test_file(*args, **kwargs):
+        return JevResult({
+            "is_test": JevDecision({"noul": 0.9}),
+            "test_category": JevDecision({"choice": "unit-test"})
+        })
+
+    async def dummy_framework(*args, **kwargs):
+        return JevResult({
+            "framework": JevDecision({"choice": "react"}),
+            "layer": JevDecision({"choice": "ui"})
+        })
+
+    async def dummy_dead_code(*args, **kwargs):
+        return JevResult({
+            "is_dead_code": JevDecision({"noul": 0.9}),
+            "dead_code_category": JevDecision({"choice": "old"})
+        })
+
+    monkeypatch.setattr(jev_client, "classify_file", dummy_classify)
+    monkeypatch.setattr(jev_client, "score_semantic_risk", dummy_risk)
+    monkeypatch.setattr(jev_client, "detect_test_file", dummy_test_file)
+    monkeypatch.setattr(jev_client, "detect_framework", dummy_framework)
+    monkeypatch.setattr(jev_client, "detect_dead_code", dummy_dead_code)
+    monkeypatch.setattr(jev_client, "detect_framework", dummy_framework)
+    monkeypatch.setattr(jev_client, "detect_dead_code", dummy_dead_code)
+
+
+def test_validate_repo_path_rejects_missing_path() -> None:
+    with pytest.raises(UnsafeRepositoryPath):
+        validate_repo_path("/definitely/not/a/real/repo")
+
+
+def test_read_source_head_caps_bytes(tmp_path: Path) -> None:
+    from app.indexing.scanner import _read_source_head
+
+    source_file = tmp_path / "big.py"
+    source_file.write_text("a" * 100, encoding="utf-8")
+
+    assert len(_read_source_head(source_file, 10)) == 10
+    assert len(_read_source_head(source_file, 0)) == 100
+
+
+@pytest.mark.asyncio
+async def test_scan_respects_per_file_byte_cap(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "allowed_repo_roots_raw", "")
+    monkeypatch.setattr(settings, "scan_max_file_bytes", 10)
+    (tmp_path / "huge.py").write_text("def run():\n    return 1\n" * 200, encoding="utf-8")
+
+    graph = await scan_repository(str(tmp_path))
+
+    # 10 bytes ("def run():") parse as a truncated file: no symbols survive,
+    # and locals come from the truncated text only.
+    assert len(graph.files) == 1
+    assert graph.files[0].loc == 1  # only the truncated first line survives
+    assert graph.symbols == []  # SyntaxError from truncation yields no symbols
+
+
+@pytest.mark.asyncio
+async def test_scan_repository_scores_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "allowed_repo_roots_raw", "")
+    module = tmp_path / "service.py"
+    module.write_text(
+        """
 import json
 
-from app.scanner import impact_analysis, scan_repository, search_repository
-
-
-def test_scan_builds_python_import_graph_and_finds_symbols(tmp_path):
-    (tmp_path / "api.py").write_text(
-        "from service import run\n\ndef endpoint():\n    return run()\n", encoding="utf-8"
-    )
-    (tmp_path / "service.py").write_text(
-        "class Service:\n    def run(self):\n        return True\n", encoding="utf-8"
-    )
-    (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "test_api.py").write_text(
-        "def test_endpoint():\n    pass\n", encoding="utf-8"
-    )
-    (tmp_path / "package.json").write_text(json.dumps({"dependencies": {"react": "19"}}))
-
-    result = scan_repository(tmp_path)
-
-    assert {file["path"] for file in result["files"]} == {
-        "api.py",
-        "service.py",
-        "tests/test_api.py",
-        "package.json",
-    }
-    assert {
-        "source": "api.py",
-        "target": "service.py",
-        "type": "imports",
-        "line": 1,
-        "evidence": "static",
-    } in result["edges"]
-    assert any(symbol["name"] == "Service" for symbol in result["symbols"])
-    assert result["summary"]["test_file_count"] == 1
-
-
-def test_architecture_insights_detect_cycles_entry_points_and_isolated_files(tmp_path):
-    (tmp_path / "main.py").write_text("import alpha\n", encoding="utf-8")
-    (tmp_path / "alpha.py").write_text("import beta\n", encoding="utf-8")
-    (tmp_path / "beta.py").write_text("import alpha\n", encoding="utf-8")
-    (tmp_path / "unused.py").write_text("VALUE = 1\n", encoding="utf-8")
-
-    result = scan_repository(tmp_path)
-    architecture = result["architecture"]
-
-    assert architecture["cycle_count"] == 1
-    assert architecture["cycles"] == [["alpha.py", "beta.py"]]
-    assert architecture["entry_points"] == ["main.py"]
-    assert architecture["isolated_count"] == 1
-    assert architecture["node_metrics"]["alpha.py"]["in_degree"] == 2
-    assert architecture["node_metrics"]["alpha.py"]["out_degree"] == 1
-    assert architecture["node_metrics"]["alpha.py"]["cycle_group"] == 1
-
-
-def test_security_findings_redact_credentials(tmp_path):
-    (tmp_path / "settings.py").write_text('API_KEY = "abcd1234secretvalue"\n', encoding="utf-8")
-
-    result = scan_repository(tmp_path)
-
-    assert result["findings"][0]["rule_id"] == "possible-hardcoded-secret"
-    assert "abcd1234secretvalue" not in result["findings"][0]["evidence"]
-    assert result["findings"][0]["line"] == 1
-
-
-def test_python_security_patterns_are_ast_based_and_labelled(tmp_path):
-    (tmp_path / "unsafe.py").write_text(
-        "import pickle as serializer\n"
-        "import yaml as y\n"
-        "import subprocess\n"
-        "from os import system as run_shell\n"
-        "def inspect(user_data, command):\n"
-        "    value = eval(user_data)\n"
-        "    parsed = serializer.loads(user_data)\n"
-        "    loaded = y.load(user_data)\n"
-        "    run_shell(command)\n"
-        "    subprocess.run(command, shell=True)\n"
-        "    safe = y.load(user_data, Loader=y.SafeLoader)\n"
-        "    # eval(user_data) and pickle.loads(user_data)\n"
-        "    return value, parsed, loaded, safe\n",
+def load(value):
+    if value:
+        return json.loads(value)
+    return {}
+""",
         encoding="utf-8",
     )
 
-    findings = scan_repository(tmp_path)["findings"]
+    graph = await scan_repository(str(tmp_path))
 
-    assert {finding["rule_id"] for finding in findings} == {
-        "dynamic-code-evaluation",
-        "unsafe-deserialization-pattern",
-        "unsafe-yaml-load",
-        "os-system-command",
-        "shell-enabled-subprocess",
+    assert len(graph.files) == 1
+    assert len(graph.symbols) == 1
+    assert graph.files[0].load_bearing_score > 0
+
+
+@pytest.mark.asyncio
+async def test_scan_repository_resolves_nested_python_package_imports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "allowed_repo_roots_raw", "")
+    package = tmp_path / "backend" / "app"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    (package / "scanner.py").write_text("def scan():\n    return True\n", encoding="utf-8")
+    (package / "routes.py").write_text(
+        "from app.scanner import scan\n\nresult = scan()\n", encoding="utf-8"
+    )
+
+    graph = await scan_repository(str(tmp_path))
+
+    route_imports = [edge for edge in graph.imports if edge.source_path.endswith("routes.py")]
+    assert route_imports
+    assert route_imports[0].target == "app.scanner"
+    assert route_imports[0].target_path == "backend/app/scanner.py"
+
+
+@pytest.mark.asyncio
+async def test_scan_repository_resolves_relative_typescript_imports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "allowed_repo_roots_raw", "")
+    src = tmp_path / "frontend" / "src"
+    src.mkdir(parents=True)
+    (src / "api.ts").write_text("export const get = () => true;\n", encoding="utf-8")
+    (src / "main.ts").write_text("import { get } from './api';\nget();\n", encoding="utf-8")
+
+    graph = await scan_repository(str(tmp_path))
+
+    imports = [edge for edge in graph.imports if edge.source_path.endswith("main.ts")]
+    assert imports
+    assert imports[0].target == "./api"
+    assert imports[0].target_path == "frontend/src/api.ts"
+
+
+@pytest.mark.asyncio
+async def test_scan_repository_resolves_parent_directory_typescript_imports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "allowed_repo_roots_raw", "")
+    src = tmp_path / "frontend" / "src"
+    components = src / "components"
+    app_dir = src / "app"
+    components.mkdir(parents=True)
+    app_dir.mkdir(parents=True)
+    (components / "HeroSection.tsx").write_text(
+        "export function HeroSection() { return null; }\n", encoding="utf-8"
+    )
+    (app_dir / "CartographerApp.tsx").write_text(
+        "import { HeroSection } from '../components/HeroSection';\n",
+        encoding="utf-8",
+    )
+
+    graph = await scan_repository(str(tmp_path))
+
+    imports = [edge for edge in graph.imports if edge.source_path.endswith("CartographerApp.tsx")]
+    assert imports
+    assert imports[0].target == "../components/HeroSection"
+    assert imports[0].target_path == "frontend/src/components/HeroSection.tsx"
+
+
+@pytest.mark.asyncio
+async def test_scan_repository_resolves_js_index_barrel_imports(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "allowed_repo_roots_raw", "")
+    src = tmp_path / "frontend" / "src"
+    lib = src / "lib"
+    lib.mkdir(parents=True)
+    (lib / "index.ts").write_text("export const value = 1;\n", encoding="utf-8")
+    (src / "main.ts").write_text("import { value } from './lib';\n", encoding="utf-8")
+
+    graph = await scan_repository(str(tmp_path))
+
+    imports = [edge for edge in graph.imports if edge.source_path.endswith("main.ts")]
+    assert imports[0].target_path == "frontend/src/lib/index.ts"
+
+
+@pytest.mark.asyncio
+async def test_scan_repository_records_root_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "allowed_repo_roots_raw", "")
+    (tmp_path / "main.py").write_text("print('ok')\n", encoding="utf-8")
+
+    graph = await scan_repository(str(tmp_path))
+
+    assert graph.root_path == str(tmp_path.resolve())
+
+
+@pytest.mark.asyncio
+async def test_scan_repository_reuses_unchanged_cached_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "allowed_repo_roots_raw", "")
+    module = tmp_path / "service.py"
+    module.write_text("def load():\n    return True\n", encoding="utf-8")
+    first_graph = await scan_repository(str(tmp_path))
+    previous = _cache_from_graph(first_graph)
+
+    def fail_parse(*_args, **_kwargs):
+        raise AssertionError("unchanged files should not be reparsed")
+
+    monkeypatch.setattr("app.indexing.scanner.parse_python", fail_parse)
+    second_graph = await scan_repository(str(tmp_path), previous_files=previous)
+
+    assert len(second_graph.files) == 1
+    assert second_graph.symbols[0].name == "load"
+
+
+@pytest.mark.asyncio
+async def test_scan_repository_reuses_same_hash_when_mtime_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "allowed_repo_roots_raw", "")
+    module = tmp_path / "service.py"
+    module.write_text("def load():\n    return True\n", encoding="utf-8")
+    first_graph = await scan_repository(str(tmp_path))
+    previous = _cache_from_graph(first_graph)
+    stat = module.stat()
+    os.utime(module, ns=(stat.st_atime_ns + 1_000_000_000, stat.st_mtime_ns + 1_000_000_000))
+
+    def fail_parse(*_args, **_kwargs):
+        raise AssertionError("same-hash files should not be reparsed")
+
+    monkeypatch.setattr("app.indexing.scanner.parse_python", fail_parse)
+    second_graph = await scan_repository(str(tmp_path), previous_files=previous)
+
+    assert second_graph.files[0].mtime_ns == module.stat().st_mtime_ns
+    assert second_graph.symbols[0].name == "load"
+
+
+@pytest.mark.asyncio
+async def test_scan_repository_rejects_repositories_over_file_limit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "allowed_repo_roots_raw", "")
+    (tmp_path / "a.py").write_text("print('a')\n", encoding="utf-8")
+    (tmp_path / "b.py").write_text("print('b')\n", encoding="utf-8")
+
+    with pytest.raises(RepositoryTooLarge):
+        await scan_repository(str(tmp_path), max_files=1)
+
+
+def _cache_from_graph(graph):
+    return {
+        file.path: CachedFile(
+            file=file,
+            symbols=[symbol for symbol in graph.symbols if symbol.file_path == file.path],
+            imports=[edge for edge in graph.imports if edge.source_path == file.path],
+        )
+        for file in graph.files
     }
-    assert all(finding["origin"] == "static_ast_pattern" for finding in findings)
-    assert "eval(user_data)" not in [
-        finding["evidence"] for finding in findings if finding["line"] == 12
-    ]
-
-
-def test_search_and_impact_use_real_evidence(tmp_path):
-    (tmp_path / "core.py").write_text(
-        "def authenticate_user():\n    return True\n", encoding="utf-8"
-    )
-    (tmp_path / "api.py").write_text("from core import authenticate_user\n", encoding="utf-8")
-    (tmp_path / "view.py").write_text("from api import handle\n", encoding="utf-8")
-    analysis = scan_repository(tmp_path)
-
-    results = search_repository(tmp_path, analysis, "authenticate_user")
-    impact = impact_analysis(analysis, "core.py")
-
-    assert results[0]["path"] == "core.py"
-    assert results[0]["matches"][0]["line"] == 1
-    assert [item["path"] for item in impact["direct"]] == ["api.py"]
-    assert [item["path"] for item in impact["transitive"]] == ["view.py"]
-
-
-def test_impact_maps_tests_by_import_evidence_not_filename_alone(tmp_path):
-    (tmp_path / "core.py").write_text("def run():\n    return True\n", encoding="utf-8")
-    (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "test_core.py").write_text(
-        "from core import run\n\ndef test_run():\n    assert run()\n", encoding="utf-8"
-    )
-    (tmp_path / "tests" / "test_core_formatting.py").write_text(
-        "def test_formatting():\n    assert True\n", encoding="utf-8"
-    )
-    analysis = scan_repository(tmp_path)
-
-    impact = impact_analysis(analysis, "core.py")
-
-    assert impact["tests"] == ["tests/test_core.py"]
-    assert impact["test_evidence"] == [{"path": "tests/test_core.py", "depth": 1, "via_line": 1}]
-    assert impact["test_candidates"] == ["tests/test_core_formatting.py"]
-    assert "high >=12" in impact["risk_basis"]
-
-
-def test_scan_skips_symlink_files(tmp_path):
-    outside = tmp_path.parent / "outside.py"
-    outside.write_text("def secret():\n    pass\n", encoding="utf-8")
-    try:
-        (tmp_path / "link.py").symlink_to(outside)
-    except OSError:
-        import pytest
-
-        pytest.skip("Symlink creation is not permitted in this environment.")
-
-    result = scan_repository(tmp_path)
-
-    assert result["files"] == []

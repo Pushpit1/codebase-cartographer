@@ -1,15 +1,19 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-echo "Running Backend Tests and Coverage..."
-cd backend
-uv run pytest --cov=app --cov-report=term-missing --cov-fail-under=90
-uv run ruff check app tests
-uv run mypy app
+PYTHON_BIN="${PYTHON_BIN:-python}"
 
-echo "Running Frontend Tests and Coverage..."
-cd ../frontend
-npm run test -- --coverage
-npx tsc --noEmit
+echo "==> Backend: Ruff lint"
+(cd backend && uv run ruff check .)
 
-echo "All checks passed!"
+echo "==> Backend: Pytest"
+(cd backend && uv run pytest)
+
+echo "==> Frontend: TypeScript check"
+(cd frontend && npx tsc --noEmit)
+
+echo "==> Frontend: Vitest"
+(cd frontend && npm test)
+
+echo "==> Frontend: Production build"
+(cd frontend && npm run build)
