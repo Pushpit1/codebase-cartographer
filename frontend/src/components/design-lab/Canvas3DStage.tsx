@@ -78,57 +78,60 @@ export function Canvas3DStage({
       };
 
       if (engine === "halftone-hud") {
-        // ── Neuroform premium halftone dot-matrix sphere ──
-        const radius = Math.min(w, h) * 0.37;
-        const step = 11;
+        // ── Geodesic Cartographic Astrolabe & Code-Dependency Polyhedron ──
+        const radius = Math.min(w, h) * 0.34;
         const px = pointerRef.current.x;
         const py = pointerRef.current.y;
 
-        // Radial glow behind sphere
-        const glowGrad = ctx.createRadialGradient(cx + px * 20, cy + py * 20, 0, cx, cy, radius * 1.3);
-        glowGrad.addColorStop(0, "rgba(140,20,20,0.55)");
-        glowGrad.addColorStop(0.55, "rgba(100,10,10,0.25)");
+        // Radial crimson-to-obsidian field glow
+        const glowGrad = ctx.createRadialGradient(cx + px * 16, cy + py * 16, 0, cx, cy, radius * 1.45);
+        glowGrad.addColorStop(0, "rgba(255,42,60,0.32)");
+        glowGrad.addColorStop(0.55, "rgba(163,22,33,0.18)");
         glowGrad.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = glowGrad;
         ctx.fillRect(0, 0, w, h);
 
-        // Halftone dot grid on sphere surface
-        for (let gy = -radius; gy <= radius; gy += step) {
-          for (let gx = -radius; gx <= radius; gx += step) {
-            const d = Math.hypot(gx, gy);
-            if (d < radius) {
-              const nz = Math.sqrt(Math.max(0, 1 - (d / radius) ** 2));
-              // Breathing wave on the sphere surface
-              const wave = Math.sin(gx * 0.045 + t * 2.4) * Math.cos(gy * 0.045 - t * 1.9);
-              // Brighter center, fades at edge
-              const brightness = 0.35 + nz * 0.65;
-              const dotRadius = Math.max(0.8, nz * 4.2 + wave * 1.2);
-              // Slight parallax toward pointer
-              const sx = cx + gx + px * 18 * nz;
-              const sy = cy + gy + py * 18 * nz;
+        // Concentric orbital AST dependency rings
+        [1.18, 0.96, 0.72].forEach((mult, ringIdx) => {
+          ctx.save();
+          ctx.translate(cx + px * 8, cy + py * 8);
+          ctx.rotate(t * (ringIdx % 2 === 0 ? 0.18 : -0.24) + ringIdx * 0.7);
+          ctx.scale(1, 0.42 + ringIdx * 0.16);
+          ctx.strokeStyle = ringIdx === 0 ? "rgba(255,42,60,0.55)" : `${textColor}44`;
+          ctx.lineWidth = ringIdx === 0 ? 1.4 : 1;
+          ctx.setLineDash(ringIdx === 1 ? [6, 6] : []);
+          ctx.beginPath();
+          ctx.arc(0, 0, radius * mult, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+        ctx.setLineDash([]);
 
-              // Chromatic blue fringe (left)
-              ctx.fillStyle = `rgba(56,189,248,${0.28 * brightness})`;
+        // Suspended Geodesic Polyhedron vertices & phosphor-crimson filaments
+        const projected = spherePts.map((n) => project(n.x, n.y, n.z, radius * 0.88));
+        ctx.lineWidth = 0.9;
+        for (let i = 0; i < projected.length; i++) {
+          for (let j = i + 1; j < projected.length; j++) {
+            const dist = Math.hypot(projected[i].px - projected[j].px, projected[i].py - projected[j].py);
+            if (dist < radius * 0.56) {
+              ctx.strokeStyle = (i + j) % 5 === 0 ? "rgba(255,42,60,0.58)" : `${textColor}36`;
               ctx.beginPath();
-              ctx.arc(sx - 2.5, sy + 0.5, dotRadius * 0.9, 0, Math.PI * 2);
-              ctx.fill();
-              // Chromatic red fringe (right)
-              ctx.fillStyle = `rgba(239,68,68,${0.22 * brightness})`;
-              ctx.beginPath();
-              ctx.arc(sx + 2.5, sy - 0.5, dotRadius * 0.9, 0, Math.PI * 2);
-              ctx.fill();
-              // Core cream dot
-              const alpha = Math.round(Math.min(255, 180 + brightness * 70)).toString(16).padStart(2, "0");
-              ctx.fillStyle = `${textColor}${alpha}`;
-              ctx.beginPath();
-              ctx.arc(sx, sy, dotRadius * 0.72, 0, Math.PI * 2);
-              ctx.fill();
+              ctx.moveTo(projected[i].px, projected[i].py);
+              ctx.lineTo(projected[j].px, projected[j].py);
+              ctx.stroke();
             }
           }
         }
+        projected.forEach((p, idx) => {
+          const isHot = idx % 6 === 0;
+          ctx.fillStyle = isHot ? "#ff2a3c" : textColor;
+          ctx.beginPath();
+          ctx.arc(p.px, p.py, Math.max(1.6, (isHot ? 4.2 : 2.6) * p.fov), 0, Math.PI * 2);
+          ctx.fill();
+        });
 
-        // Full-width telemetry crosshairs
-        ctx.strokeStyle = `${textColor}30`;
+        // Telemetry crosshairs & corner tick marks
+        ctx.strokeStyle = `${textColor}2c`;
         ctx.lineWidth = 0.75;
         ctx.setLineDash([4, 8]);
         ctx.beginPath();
@@ -139,14 +142,6 @@ export function Canvas3DStage({
         ctx.stroke();
         ctx.setLineDash([]);
 
-        // Reticle circle around sphere
-        ctx.strokeStyle = `${textColor}22`;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(cx + px * 12, cy + py * 12, radius * 1.06, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Corner tick marks
         const tk = 14;
         ctx.strokeStyle = `${textColor}55`;
         ctx.lineWidth = 1.2;

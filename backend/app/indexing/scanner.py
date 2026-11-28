@@ -23,8 +23,10 @@ def validate_repo_path(path_text: str) -> Path:
         raise UnsafeRepositoryPath("Repository path must be an existing directory.")
 
     allowed_roots = [Path(item).expanduser().resolve() for item in settings.allowed_repo_roots]
+    ingest_root = (Path(__file__).resolve().parents[2] / "data" / "workspaces").resolve()
     if allowed_roots and not any(
-        root == allowed or root.is_relative_to(allowed) for allowed in allowed_roots
+        root == allowed or root.is_relative_to(allowed)
+        for allowed in [*allowed_roots, ingest_root]
     ):
         raise UnsafeRepositoryPath("Repository path is outside configured allowed roots.")
     return root

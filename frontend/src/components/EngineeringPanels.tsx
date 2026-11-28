@@ -1,19 +1,34 @@
 "use client";
 
 import React, { useState } from "react";
-import { Bug, FlaskConical, GitCommit, Play, ShieldAlert } from "lucide-react";
+import { BookOpen, Bug, CheckCircle2, FlaskConical, GitCommit, Play, RotateCcw, ShieldAlert, TestTube2 } from "lucide-react";
 import {
   analyzeTraceback,
+  askTutor,
   DebugAnalyzeResult,
+  decideFeaturePlan,
+  executeFeatureWorktree,
   FeatureLabPlanResult,
+  FeatureWorktreeResult,
   getGitSummary,
   GitSummaryResult,
   planFeatureLab,
+  runSandboxTests,
   runSecurityScan,
   SecurityScanResult,
+  TestRunResult,
+  TutorMode,
+  TutorResponse,
 } from "../lib/api";
 
-export type WorkspaceMode = "architecture" | "feature-lab" | "security" | "debugging" | "git";
+export type WorkspaceMode =
+  | "architecture"
+  | "ai-tutor"
+  | "feature-lab"
+  | "testing"
+  | "security"
+  | "debugging"
+  | "git";
 
 type Props = {
   mode: Exclude<WorkspaceMode, "architecture">;
@@ -29,6 +44,16 @@ export function EngineeringPanels({ mode, activeRepoPath, onSelectFile, onLog }:
   // Feature Lab
   const [featurePrompt, setFeaturePrompt] = useState("");
   const [featurePlan, setFeaturePlan] = useState<FeatureLabPlanResult | null>(null);
+  const [worktreeResult, setWorktreeResult] = useState<FeatureWorktreeResult | null>(null);
+
+  // AI Tutor
+  const [tutorMode, setTutorMode] = useState<TutorMode>("beginner");
+  const [tutorQuestion, setTutorQuestion] = useState("");
+  const [tutorResult, setTutorResult] = useState<TutorResponse | null>(null);
+
+  // Sandboxed Tests
+  const [testTarget, setTestTarget] = useState("");
+  const [testResult, setTestResult] = useState<TestRunResult | null>(null);
 
   // Security
   const [securityResult, setSecurityResult] = useState<SecurityScanResult | null>(null);
@@ -114,9 +139,182 @@ export function EngineeringPanels({ mode, activeRepoPath, onSelectFile, onLog }:
     }
   }
 
+  async function handleFeatureWorktree() {
+    if (!featurePrompt.trim() || !activeRepoPath) return;
+    setLoading(true);
+    setError(null);
+    onLog("info", "POST /api/feature-lab/execute", featurePrompt.trim());
+    try {
+      const res = await executeFeatureWorktree(featurePrompt.trim(), activeRepoPath);
+      setWorktreeResult(res);
+      setFeaturePlan(res.plan);
+      onLog("info", "Isolated worktree ready", res.branch_name || res.plan_id);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Worktree execution failed";
+      setError(msg);
+      onLog("error", "Worktree execution failed", msg);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleFeatureDecision(action: "approve" | "rollback") {
+    if (!worktreeResult) return;
+    setLoading(true);
+    try {
+      const res = await decideFeaturePlan(worktreeResult.plan_id, action, activeRepoPath);
+      setWorktreeResult({ ...worktreeResult, status: res.status });
+      onLog("info", `Feature plan ${res.status}`, worktreeResult.plan_id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Decision failed");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleTutorAsk(e: React.FormEvent) {
+    e.preventDefault();
+    if (!tutorQuestion.trim()) return;
+    setLoading(true);
+    setError(null);
+    onLog("query", `POST /api/tutor/ask (${tutorMode})`, tutorQuestion.trim());
+    try {
+      const res = await askTutor(tutorQuestion.trim(), tutorMode, activeRepoPath);
+      setTutorResult(res);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Tutor query failed";
+      setError(msg);
+      onLog("error", "Tutor query failed", msg);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRunTests(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeRepoPath) return;
+    setLoading(true);
+    setError(null);
+    onLog("info", "POST /api/tests/run", testTarget.trim() || activeRepoPath);
+    try {
+      const res = await runSandboxTests(activeRepoPath, testTarget.trim() || undefined);
+      setTestResult(res);
+      onLog("info", `Tests finished (${res.runner})`, `${res.passed} passed, ${res.failed} failed`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Test execution failed";
+      setError(msg);
+      onLog("error", "Test execution failed", msg);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="eng-panel-container">
       {error && <div className="eng-error-banner">{error}</div>}
+
+      {mode === "ai-tutor" && (
+        <div className="eng-panel-card">
+          <div className="eng-panel-header">
+            <div className="eng-panel-title">
+              <BookOpen size={16} />
+              <span>AI Engineering Tutor</span>
+            </div>
+            <span className="eng-badge">{tutorMode.toUpperCase()} MODE</span>
+          </div>
+          <div className="tutor-mode-pills" role="tablist" aria-label="Tutor depth">
+            {(["beginner", "intermediate", "advanced"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                className={`tutor-mode-pill ${tutorMode === m ? "active" : ""}`}
+                onClick={() => setTutorMode(m)}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+          <form onSubmit={handleTutorAsk} className="eng-form">
+            <input
+              type="text"
+              className="eng-input"
+              value={tutorQuestion}
+              onChange={(e) => setTutorQuestion(e.target.value)}
+              placeholder="Ask how any flow works (e.g. What happens when a user scans a repo?)..."
+              disabled={loading}
+            />
+            <button type="submit" className="eng-btn-primary" disabled={loading || !tutorQuestion.trim()}>
+              <Play size={13} />
+              <span>{loading ? "Explaining..." : "Ask Tutor"}</span>
+            </button>
+          </form>
+          {tutorResult && (
+            <div className="eng-results">
+              <div className="eng-card-subtle" style={{ whiteSpace: "pre-wrap" }}>{tutorResult.answer}</div>
+              {tutorResult.walkthrough_steps.length > 0 && (
+                <>
+                  <div className="eng-subhead">Execution Walkthrough</div>
+                  <ol className="eng-ol">
+                    {tutorResult.walkthrough_steps.map((s) => <li key={s}>{s}</li>)}
+                  </ol>
+                </>
+              )}
+              {tutorResult.citations.length > 0 && (
+                <>
+                  <div className="eng-subhead">Source Citations</div>
+                  <div className="eng-list">
+                    {tutorResult.citations.map((c) => (
+                      <button
+                        key={`${c.file}:${c.line_start}`}
+                        type="button"
+                        className="eng-list-item"
+                        onClick={() => onSelectFile(c.file, "ai")}
+                      >
+                        <span className="eng-mono">{c.file}:{c.line_start}-{c.line_end}</span>
+                        <span className="eng-muted">{c.language}</span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {mode === "testing" && (
+        <div className="eng-panel-card">
+          <div className="eng-panel-header">
+            <div className="eng-panel-title">
+              <TestTube2 size={16} />
+              <span>Sandboxed Test Runner</span>
+            </div>
+            <span className="eng-badge">45s TIMEOUT CAP</span>
+          </div>
+          <form onSubmit={handleRunTests} className="eng-form">
+            <input
+              type="text"
+              className="eng-input"
+              value={testTarget}
+              onChange={(e) => setTestTarget(e.target.value)}
+              placeholder="Optional target path (e.g. tests/test_routes.py)..."
+              disabled={loading}
+            />
+            <button type="submit" className="eng-btn-primary" disabled={loading}>
+              <Play size={13} />
+              <span>{loading ? "Running..." : "Run Tests"}</span>
+            </button>
+          </form>
+          {testResult && (
+            <div className="eng-results">
+              <div className="eng-subhead">
+                Runner: {testResult.runner} · Exit {testResult.exit_code} · {testResult.passed} passed / {testResult.failed} failed ({testResult.duration_ms}ms)
+              </div>
+              <pre className="diff-viewer-box">{testResult.output_excerpt}</pre>
+            </div>
+          )}
+        </div>
+      )}
 
       {mode === "feature-lab" && (
         <div className="eng-panel-card">
@@ -141,7 +339,38 @@ export function EngineeringPanels({ mode, activeRepoPath, onSelectFile, onLog }:
               <Play size={13} />
               <span>{loading ? "Planning..." : "Generate Plan"}</span>
             </button>
+            <button
+              type="button"
+              className="eng-btn-primary"
+              style={{ background: "#ff2a3c", borderColor: "#ff2a3c" }}
+              onClick={handleFeatureWorktree}
+              disabled={loading || !featurePrompt.trim()}
+            >
+              <FlaskConical size={13} />
+              <span>Execute in Worktree</span>
+            </button>
           </form>
+
+          {worktreeResult && (
+            <div className="eng-results" style={{ marginBottom: 14 }}>
+              <div className="eng-subhead">
+                Worktree Branch: {worktreeResult.branch_name || "sandbox"} · Status: {worktreeResult.status}
+              </div>
+              <pre className="diff-viewer-box">{worktreeResult.diff}</pre>
+              {worktreeResult.status === "AWAITING_APPROVAL" && (
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <button type="button" className="eng-btn-primary" onClick={() => handleFeatureDecision("approve")}>
+                    <CheckCircle2 size={13} />
+                    <span>Approve Patch</span>
+                  </button>
+                  <button type="button" className="eng-btn-primary" onClick={() => handleFeatureDecision("rollback")}>
+                    <RotateCcw size={13} />
+                    <span>Rollback Worktree</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
           {featurePlan ? (
             <div className="eng-results">

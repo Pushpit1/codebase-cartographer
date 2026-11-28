@@ -7,28 +7,28 @@
   color: var(--text-primary);
   background: var(--background);
 
-  --background: #111113;
-  --background-secondary: #0c0c0e;
-  --surface: #18181b;
-  --surface-elevated: #1c1c20;
-  --surface-glass: rgba(24, 24, 27, 0.92);
+  --background: #09090b;
+  --background-secondary: #070709;
+  --surface: #121216;
+  --surface-elevated: #18181d;
+  --surface-glass: rgba(18, 18, 22, 0.92);
 
-  --accent-cyan: #f59e0b;
-  --accent-magenta: #fbbf24;
-  --accent-violet: #a1a1aa;
+  --accent-cyan: #ff2a3c;
+  --accent-magenta: #f3efe6;
+  --accent-violet: #a8a298;
 
   --success: #22c55e;
-  --danger: #f43f5e;
+  --danger: #ff2a3c;
   --warning: #f59e0b;
 
-  --text-primary: #f4f4f5;
+  --text-primary: #f3efe6;
   --text-secondary: #d4d4d8;
-  --text-muted: #a1a1aa;
+  --text-muted: #a8a298;
 
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-bright: rgba(255, 255, 255, 0.16);
+  --border-subtle: rgba(243, 239, 230, 0.14);
+  --border-bright: rgba(243, 239, 230, 0.24);
 
-  --glow-cyan: 0 0 12px rgba(245, 158, 11, 0.16);
+  --glow-cyan: 0 0 14px rgba(255, 42, 60, 0.24);
 
   --shadow-deep: 0 16px 32px rgba(0, 0, 0, 0.55);
   --shadow-panel: 0 4px 12px rgba(0, 0, 0, 0.35);
@@ -2519,4 +2519,75 @@ button:active {
   color: #fecdd3;
   margin-bottom: 12px;
   font-size: 12.5px;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Infinite Garden Spatial Dot-Grid & Engineering Panels              */
+/* ------------------------------------------------------------------ */
+.graph-workspace {
+  background-color: #09090b;
+  background-image: radial-gradient(rgba(243, 239, 230, 0.16) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.tutor-mode-pills {
+  display: inline-flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tutor-mode-pill {
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: #121216;
+  color: #a8a298;
+  border: 1px solid rgba(243, 239, 230, 0.14);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.tutor-mode-pill.active {
+  background: #ff2a3c;
+  color: #f3efe6;
+  border-color: #ff2a3c;
+}
+
+.diff-viewer-box {
+  background: #09090b;
+  border: 1px solid rgba(243, 239, 230, 0.16);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+  max-height: 260px;
+  white-space: pre;
+  color: #f3efe6;
+}
+
+.ingest-mode-tabs {
+  display: inline-flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.ingest-tab-btn {
+  padding: 6px 12px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid rgba(243, 239, 230, 0.16);
+  background: #121216;
+  color: #a8a298;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ingest-tab-btn.active {
+  background: #f3efe6;
+  color: #09090b;
+  border-color: #f3efe6;
 }

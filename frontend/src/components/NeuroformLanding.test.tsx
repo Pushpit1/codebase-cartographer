@@ -3,18 +3,20 @@ import { describe, expect, it } from "vitest";
 import { NeuroformLanding } from "./NeuroformLanding";
 
 describe("NeuroformLanding", () => {
-  it("renders Neuroform-style opening page, switches modules, and links to /workbench", () => {
+  it("renders Neuroform-style opening page, switches modules & tutor modes, and links to /workbench", () => {
     render(<NeuroformLanding />);
 
-    // Brand text is split across two elements (CARTOGRAPHER + ® superscript)
-    expect(screen.getByText(/CARTOGRAPHER/i)).toBeTruthy();
-    expect(screen.getByText(/CODEBASE LAYERED/i)).toBeTruthy();
-    expect(screen.getByText(/STRUCTURAL GRAPH/i)).toBeTruthy();
+    expect(screen.getByText(/CODEBASE CARTOGRAPHER/i)).toBeTruthy();
+    expect(screen.getByText(/YOUR CODEBASE/i)).toBeTruthy();
+    expect(screen.getByText(/SYMBOL COVERAGE: 99.4%/i)).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: /LAB/i }));
-    expect(screen.getByText(/FEATURE LAB/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /002 \/\/ DIFF/i }));
+    expect(screen.getByText(/WORKTREE SANDBOX: ISOLATED/i)).toBeTruthy();
 
-    const launchLink = screen.getByRole("link", { name: /LAUNCH WORKBENCH/i });
-    expect(launchLink.getAttribute("href")).toBe("/workbench");
+    fireEvent.click(screen.getByRole("tab", { name: /ADVANCED/i }));
+    expect(screen.getByText(/Architecture Tradeoffs & Security/i)).toBeTruthy();
+
+    const launchLinks = screen.getAllByRole("link", { name: /ENTER WORKBENCH/i });
+    expect(launchLinks[0].getAttribute("href")).toBe("/workbench");
   });
 });

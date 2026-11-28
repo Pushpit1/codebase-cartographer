@@ -17,7 +17,9 @@ type Props = {
 
 const MODES: Array<{ id: WorkspaceMode; label: string }> = [
   { id: "architecture", label: "Graph" },
+  { id: "ai-tutor", label: "AI Tutor" },
   { id: "feature-lab", label: "Feature Lab" },
+  { id: "testing", label: "Tests" },
   { id: "security", label: "Security" },
   { id: "debugging", label: "Debug" },
   { id: "git", label: "Git" },

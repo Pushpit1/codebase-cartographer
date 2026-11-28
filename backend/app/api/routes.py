@@ -117,6 +117,9 @@ async def scan(request: ScanRequest, http_request: Request) -> dict:
             store.upsert_repository_graph(graph)
         except (UnsafeRepositoryPath, RepositoryTooLarge) as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        from app.services.graph_fallback import save_snapshot
+
+        save_snapshot("default", graph)
         overview = store.overview(repo_path=graph.root_path)
         summary_status = None
         if request.summarize:
