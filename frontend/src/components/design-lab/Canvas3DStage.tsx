@@ -78,43 +78,51 @@ export function Canvas3DStage({
       };
 
       if (engine === "halftone-hud") {
-        // ── Geodesic Cartographic Astrolabe & Code-Dependency Polyhedron ──
-        const radius = Math.min(w, h) * 0.34;
+        // ── Luminous Geodesic Cartographic Astrolabe (Image 1 Reference) ──
+        const radius = Math.min(w, h) * 0.32;
         const px = pointerRef.current.x;
         const py = pointerRef.current.y;
+        const ox = cx + px * 10;
+        const oy = cy + py * 10;
 
-        // Radial crimson-to-obsidian field glow
-        const glowGrad = ctx.createRadialGradient(cx + px * 16, cy + py * 16, 0, cx, cy, radius * 1.45);
-        glowGrad.addColorStop(0, "rgba(255,42,60,0.32)");
-        glowGrad.addColorStop(0.55, "rgba(163,22,33,0.18)");
+        // Deep crimson-to-phosphor glow
+        const glowGrad = ctx.createRadialGradient(ox, oy, 0, ox, oy, radius * 1.45);
+        glowGrad.addColorStop(0, "rgba(243,239,230,0.22)");
+        glowGrad.addColorStop(0.35, "rgba(255,42,60,0.20)");
         glowGrad.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = glowGrad;
         ctx.fillRect(0, 0, w, h);
 
-        // Concentric orbital AST dependency rings
-        [1.18, 0.96, 0.72].forEach((mult, ringIdx) => {
+        // Multi-axis tilted concentric orbital rings
+        const rings = [
+          { r: 1.24, tilt: 0.22, squash: 0.92, speed: 0.12, alpha: 0.35 },
+          { r: 1.04, tilt: -0.34, squash: 0.48, speed: -0.18, alpha: 0.72 },
+          { r: 1.04, tilt: 0.42, squash: 0.44, speed: 0.15, alpha: 0.68 },
+          { r: 0.88, tilt: 0.08, squash: 0.88, speed: -0.1, alpha: 0.82 },
+          { r: 0.70, tilt: -0.18, squash: 0.38, speed: 0.22, alpha: 0.65 },
+          { r: 0.50, tilt: 0.25, squash: 0.95, speed: -0.2, alpha: 0.78 },
+        ];
+        rings.forEach((ring, idx) => {
           ctx.save();
-          ctx.translate(cx + px * 8, cy + py * 8);
-          ctx.rotate(t * (ringIdx % 2 === 0 ? 0.18 : -0.24) + ringIdx * 0.7);
-          ctx.scale(1, 0.42 + ringIdx * 0.16);
-          ctx.strokeStyle = ringIdx === 0 ? "rgba(255,42,60,0.55)" : `${textColor}44`;
-          ctx.lineWidth = ringIdx === 0 ? 1.4 : 1;
-          ctx.setLineDash(ringIdx === 1 ? [6, 6] : []);
+          ctx.translate(ox, oy);
+          ctx.rotate(ring.tilt + t * ring.speed);
+          ctx.scale(1, ring.squash);
+          ctx.strokeStyle = `rgba(243,239,230,${ring.alpha})`;
+          ctx.lineWidth = idx === 3 ? 1.4 : 0.9;
           ctx.beginPath();
-          ctx.arc(0, 0, radius * mult, 0, Math.PI * 2);
+          ctx.arc(0, 0, radius * ring.r, 0, Math.PI * 2);
           ctx.stroke();
           ctx.restore();
         });
-        ctx.setLineDash([]);
 
-        // Suspended Geodesic Polyhedron vertices & phosphor-crimson filaments
-        const projected = spherePts.map((n) => project(n.x, n.y, n.z, radius * 0.88));
-        ctx.lineWidth = 0.9;
+        // Inner geodesic sphere lattice
+        const projected = spherePts.map((n) => project(n.x, n.y, n.z, radius * 0.82));
+        ctx.lineWidth = 0.75;
         for (let i = 0; i < projected.length; i++) {
           for (let j = i + 1; j < projected.length; j++) {
             const dist = Math.hypot(projected[i].px - projected[j].px, projected[i].py - projected[j].py);
-            if (dist < radius * 0.56) {
-              ctx.strokeStyle = (i + j) % 5 === 0 ? "rgba(255,42,60,0.58)" : `${textColor}36`;
+            if (dist < radius * 0.52) {
+              ctx.strokeStyle = (i + j) % 7 === 0 ? "rgba(255,42,60,0.48)" : "rgba(243,239,230,0.28)";
               ctx.beginPath();
               ctx.moveTo(projected[i].px, projected[i].py);
               ctx.lineTo(projected[j].px, projected[j].py);
@@ -122,37 +130,49 @@ export function Canvas3DStage({
             }
           }
         }
-        projected.forEach((p, idx) => {
-          const isHot = idx % 6 === 0;
-          ctx.fillStyle = isHot ? "#ff2a3c" : textColor;
-          ctx.beginPath();
-          ctx.arc(p.px, p.py, Math.max(1.6, (isHot ? 4.2 : 2.6) * p.fov), 0, Math.PI * 2);
-          ctx.fill();
-        });
 
-        // Telemetry crosshairs & corner tick marks
-        ctx.strokeStyle = `${textColor}2c`;
-        ctx.lineWidth = 0.75;
-        ctx.setLineDash([4, 8]);
+        // Core isometric hex-cube inside astrolabe
+        const coreR = radius * 0.24;
+        ctx.strokeStyle = "rgba(243,239,230,0.88)";
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.moveTo(0, cy);
-        ctx.lineTo(w, cy);
-        ctx.moveTo(cx, 0);
-        ctx.lineTo(cx, h);
+        for (let k = 0; k < 6; k++) {
+          const ang = (k * Math.PI) / 3 + t * 0.25;
+          const vx = ox + Math.cos(ang) * coreR;
+          const vy = oy + Math.sin(ang) * coreR;
+          if (k === 0) ctx.moveTo(vx, vy);
+          else ctx.lineTo(vx, vy);
+        }
+        ctx.closePath();
         ctx.stroke();
-        ctx.setLineDash([]);
-
-        const tk = 14;
-        ctx.strokeStyle = `${textColor}55`;
-        ctx.lineWidth = 1.2;
-        [[0, 0], [w, 0], [0, h], [w, h]].forEach(([ex, ey]) => {
-          const sx2 = ex === 0 ? ex + 10 : ex - 10;
-          const sy2 = ey === 0 ? ey + 10 : ey - 10;
+        for (let k = 0; k < 6; k += 2) {
+          const ang = (k * Math.PI) / 3 + t * 0.25;
           ctx.beginPath();
-          ctx.moveTo(ex === 0 ? ex + tk : ex - tk, sy2);
-          ctx.lineTo(sx2, sy2);
-          ctx.lineTo(sx2, ey === 0 ? ey + tk : ey - tk);
+          ctx.moveTo(ox, oy);
+          ctx.lineTo(ox + Math.cos(ang) * coreR, oy + Math.sin(ang) * coreR);
           ctx.stroke();
+        }
+
+        // Orbital telemetry coordinate markers
+        const markers = [
+          { ang: -1.15, dist: 1.24, label: "3.3879" },
+          { ang: -0.78, dist: 1.24, label: "7.909" },
+          { ang: -0.15, dist: 1.28, label: "4.2608" },
+          { ang: 0.22, dist: 1.28, label: "1.3322" },
+          { ang: 1.65, dist: 1.26, label: "3637" },
+          { ang: 2.75, dist: 1.26, label: "5.889" },
+          { ang: -2.45, dist: 1.22, label: "3201" },
+        ];
+        ctx.font = "9px ui-monospace, SFMono-Regular, Menlo, monospace";
+        markers.forEach((m) => {
+          const mx = ox + Math.cos(m.ang + t * 0.05) * radius * m.dist;
+          const my = oy + Math.sin(m.ang + t * 0.05) * radius * m.dist * 0.92;
+          ctx.fillStyle = "rgba(243,239,230,0.9)";
+          ctx.beginPath();
+          ctx.arc(mx, my, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(243,239,230,0.68)";
+          ctx.fillText(m.label, mx + 6, my + 3);
         });
       } else if (engine === "wireframe-globe") {
         const radius = Math.min(w, h) * 0.36;

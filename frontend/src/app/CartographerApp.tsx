@@ -26,6 +26,7 @@ import { CommandPalette } from "../components/CommandPalette";
 import { AskPanel } from "../components/AskPanel";
 import { JobsDrawer, JobLogEntry } from "../components/JobsDrawer";
 import { EngineeringPanels, WorkspaceMode } from "../components/EngineeringPanels";
+import { SpatialCanvas } from "../components/SpatialCanvas";
 
 type Props = {
   defaultRepoPath: string;
@@ -65,6 +66,7 @@ export default function CartographerApp({ defaultRepoPath }: Props) {
   const [pathPrefix, setPathPrefix] = useState<string | null>(null);
   const [graphMode, setGraphMode] = useState<"architecture" | "risk" | "recent">("architecture");
   const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("architecture");
+  const [splitIdeMode, setSplitIdeMode] = useState(false);
   const [impactMode, setImpactMode] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [scanRepoName, setScanRepoName] = useState<string | null>(null);
@@ -296,18 +298,32 @@ export default function CartographerApp({ defaultRepoPath }: Props) {
               <Panel minSize="30">
                 <div className="graph-workspace">
                   {workspaceMode === "architecture" ? (
-                    <GraphPanel
-                      graph={graph}
-                      selectedFile={selectedFile}
-                      impactMode={impactMode}
-                      impactData={impactData}
-                      onNodeClick={(path) => selectFile(path, "graph")}
-                      overview={overview}
-                      totalFiles={graph.total_files || files.length}
-                      totalEdges={graph.total_edges || graph.edges.length}
-                      avgRisk={overview.avg_score}
-                      onFilterToggle={() => {}}
-                    />
+                    splitIdeMode ? (
+                      <GraphPanel
+                        graph={graph}
+                        selectedFile={selectedFile}
+                        impactMode={impactMode}
+                        impactData={impactData}
+                        onNodeClick={(path) => selectFile(path, "graph")}
+                        overview={overview}
+                        totalFiles={graph.total_files || files.length}
+                        totalEdges={graph.total_edges || graph.edges.length}
+                        avgRisk={overview.avg_score}
+                        onFilterToggle={() => setSplitIdeMode(false)}
+                      />
+                    ) : (
+                      <SpatialCanvas
+                        repoPath={activeRepoPath}
+                        repoName={activeRepo?.name || scanRepoName || "Codebase"}
+                        files={files}
+                        graph={graph}
+                        selectedFile={selectedFile}
+                        fileDetail={fileDetail}
+                        onSelectFile={selectFile}
+                        onOpenMode={(m) => setWorkspaceMode(m)}
+                        onToggleSplitIde={() => setSplitIdeMode(true)}
+                      />
+                    )
                   ) : (
                     <EngineeringPanels
                       mode={workspaceMode}

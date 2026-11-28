@@ -2591,3 +2591,288 @@ button:active {
   color: #09090b;
   border-color: #f3efe6;
 }
+
+/* ------------------------------------------------------------------ */
+/*  Spatial Infinite Garden Canvas (Image 2 Reference)                */
+/* ------------------------------------------------------------------ */
+.command-palette-trigger {
+  height: 30px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spatial-canvas-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: #09090b;
+  background-image: radial-gradient(rgba(243, 239, 230, 0.18) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.spatial-stage {
+  position: relative;
+  width: 1100px;
+  height: 640px;
+  margin: 0 auto;
+  transition: transform 160ms ease;
+}
+
+.spatial-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.spatial-card {
+  position: absolute;
+  background: rgba(18, 18, 22, 0.92);
+  border: 1px solid rgba(243, 239, 230, 0.24);
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.spatial-card-crimson {
+  border-color: rgba(255, 42, 60, 0.65);
+  box-shadow: 0 0 18px rgba(255, 42, 60, 0.18), 0 10px 28px rgba(0, 0, 0, 0.65);
+}
+
+.spatial-card-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-bottom: 1px solid rgba(243, 239, 230, 0.14);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #f3efe6;
+}
+
+.spatial-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #ff2a3c;
+}
+
+.spatial-badge-dim {
+  font-size: 9px;
+  color: #a8a298;
+}
+
+.spatial-card-body {
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.spatial-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  border-radius: 4px;
+  color: #a8a298;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spatial-file-row:hover,
+.spatial-file-row.active {
+  background: rgba(255, 42, 60, 0.14);
+  color: #f3efe6;
+}
+
+.spatial-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spatial-file-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: #ff2a3c;
+  flex-shrink: 0;
+}
+
+.spatial-mini-tabs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.spatial-mini-tabs button {
+  background: transparent;
+  border: 1px solid rgba(243, 239, 230, 0.16);
+  color: #a8a298;
+  font-size: 9px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.spatial-mini-tabs button.active {
+  background: #ff2a3c;
+  border-color: #ff2a3c;
+  color: #f3efe6;
+}
+
+.spatial-code-pre {
+  margin: 0;
+  padding: 8px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #f3efe6;
+  overflow: hidden;
+}
+
+.spatial-radial-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+}
+
+.spatial-radial-ring {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 999px;
+  border: 1px dashed rgba(243, 239, 230, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.spatial-radial-node {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  border: 1px solid #f3efe6;
+  background: #121216;
+  cursor: pointer;
+}
+
+.spatial-radial-node.hot {
+  background: #ff2a3c;
+  border-color: #ff2a3c;
+  box-shadow: 0 0 10px rgba(255, 42, 60, 0.8);
+}
+
+.spatial-radial-center {
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 8.5px;
+  color: #f3efe6;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.spatial-radial-center small {
+  color: #a8a298;
+  font-size: 8px;
+}
+
+.spatial-tutor-step {
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #d4d4d8;
+  padding: 2px 0;
+}
+
+.spatial-card-cta {
+  margin: 4px 8px 8px;
+  padding: 5px 8px;
+  background: rgba(255, 42, 60, 0.16);
+  border: 1px solid rgba(255, 42, 60, 0.45);
+  border-radius: 4px;
+  color: #f3efe6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.spatial-bottom-dock {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  z-index: 20;
+}
+
+.spatial-zoom-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  background: rgba(18, 18, 22, 0.94);
+  border: 1px solid rgba(243, 239, 230, 0.22);
+  border-radius: 999px;
+}
+
+.spatial-zoom-pill button {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  border: none;
+  color: #f3efe6;
+  cursor: pointer;
+  padding: 3px 5px;
+}
+
+.spatial-minimap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.spatial-minimap-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9px;
+  color: #a8a298;
+}
+
+.spatial-minimap-box {
+  width: 66px;
+  height: 44px;
+  background: rgba(18, 18, 22, 0.92);
+  border: 1px solid rgba(255, 42, 60, 0.45);
+  border-radius: 4px;
+  position: relative;
+}
+
+.spatial-minimap-viewport {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 24px;
+  height: 18px;
+  background: rgba(243, 239, 230, 0.2);
+  border: 1px solid #f3efe6;
+}

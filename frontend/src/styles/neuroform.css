@@ -530,9 +530,26 @@
   .nf-module-tab { width: 52px; height: 46px; }
 }
 
+.nf-callout {
+  position: absolute;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(243, 239, 230, 0.85);
+  pointer-events: none;
+}
+
+.nf-symbols-left {
+  font-size: 16px;
+  letter-spacing: 6px;
+  color: #f3efe6;
+  opacity: 0.9;
+}
+
 /* ---- FIX ACTIVE TAB HOVER CONTRAST & STATUS OVERLAP ---- */
 .nf-grid {
-  padding-bottom: 38px;
+  padding-bottom: 12px;
 }
 
 .nf-module-tab {

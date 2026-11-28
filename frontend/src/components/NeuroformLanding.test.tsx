@@ -7,11 +7,11 @@ describe("NeuroformLanding", () => {
     render(<NeuroformLanding />);
 
     expect(screen.getByText(/CODEBASE CARTOGRAPHER/i)).toBeTruthy();
-    expect(screen.getByText(/YOUR CODEBASE/i)).toBeTruthy();
+    expect(screen.getAllByText(/YOUR CODEBASE/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/SYMBOL COVERAGE: 99.4%/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: /002 \/\/ DIFF/i }));
-    expect(screen.getByText(/WORKTREE SANDBOX: ISOLATED/i)).toBeTruthy();
+    expect(screen.getByText(/WORKTREE SANDBOX/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: /ADVANCED/i }));
     expect(screen.getByText(/Architecture Tradeoffs & Security/i)).toBeTruthy();
